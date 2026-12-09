@@ -11,8 +11,9 @@ import { opportunityMatcherModule } from './modules/opportunity-matcher/index.js
 import { offerBuilderModule } from './modules/offer-builder/index.js';
 import { pricingModule } from './modules/pricing/index.js';
 import { portfolioModule } from './modules/portfolio/index.js';
-import finder from './modules/client-finder/index.js';
-import tracker from './modules/client-tracker/index.js';
+import { clientFinderModule } from './modules/client-finder/index.js';
+import { clientTrackerModule } from './modules/client-tracker/index.js';
+import { dataModule } from './modules/data/index.js';
 
 const store = createStore(createStorage());
 store.init();
@@ -24,8 +25,9 @@ const modules = [
   { key: 'offer', mod: offerBuilderModule({ store }), ready: true, progress: (p) => p.offer?.updatedAt },
   { key: 'pricing', mod: pricingModule({ store }), ready: true, progress: (p) => p.pricing },
   { key: 'portfolio', mod: portfolioModule({ store }), ready: true, progress: (p) => p.portfolio?.updatedAt },
-  { key: 'finder', mod: finder },
-  { key: 'tracker', mod: tracker, progress: (p) => p.leads?.length },
+  { key: 'finder', mod: clientFinderModule({ store }), ready: true, progress: (p) => p.outreach?.templates?.length > 0 },
+  { key: 'tracker', mod: clientTrackerModule({ store }), ready: true, progress: (p) => p.leads?.length > 0 },
+  { key: 'data', mod: dataModule({ store }), ready: true },
 ];
 modules.find((m) => m.key === 'dashboard').mod = dashboardModule({ store, modules });
 

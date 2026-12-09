@@ -3,7 +3,7 @@ import { emptySnapshot } from './storage.js';
 import { validateProfile, validateProject } from './validation.js';
 
 import { uid } from './id.js';
-const MODULE_KEYS = ['skills', 'opportunities', 'offer', 'pricing', 'portfolio', 'leads'];
+const MODULE_KEYS = ['skills', 'opportunities', 'offer', 'pricing', 'portfolio', 'leads', 'outreach'];
 const now = () => new Date().toISOString();
 
 export function createStore(storage) {
@@ -27,6 +27,7 @@ export function createStore(storage) {
     get: () => data,
     getLoadError: () => loadError,
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    markBackup() { data.lastBackupAt = now(); return { ok: persist().ok }; },
     replace(snapshot) { data = snapshot; loadError = null; return persist(); },
     reset() { data = emptySnapshot(); loadError = null; storage.clear(); listeners.forEach((fn) => fn(data)); },
 
@@ -77,7 +78,7 @@ export function createStore(storage) {
         id: uid('proj'), profileId, name: v.value.name, notes: v.value.notes,
         createdAt: now(), updatedAt: now(),
         // Module payloads are filled in by later sprints; null = not started.
-        skills: null, opportunities: null, offer: null, pricing: null, portfolio: null, leads: [],
+        skills: null, opportunities: null, offer: null, pricing: null, portfolio: null, outreach: null, leads: [],
       };
       data.projects.push(project);
       data.activeProjectId = project.id;

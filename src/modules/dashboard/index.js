@@ -124,7 +124,8 @@ export function dashboardModule({ store, modules }) {
       const sum = skillSummary(active?.skills);
       const profilePanel = h('section', { class: 'panel' }, h('h2', null, t('dash.profilePanel')));
       if (sum.rated > 0) {
-        if (sum.radarReady) profilePanel.append(radarChart(sum.categories.slice(0, 6).map((c) => ({ label: c.label || t('cat.' + c.id), value: c.avg })), { label: t('scanner.summary.radarLabel') }));
+        if (sum.radarMode === 'category') profilePanel.append(radarChart(sum.categories.slice(0, 6).map((c) => ({ label: c.label || t('cat.' + c.id), value: c.avg })), { label: t('scanner.summary.radarLabel') }));
+        else if (sum.radarMode === 'skill') profilePanel.append(radarChart(sum.skillAxes.slice(0, 6), { label: t('scanner.summary.radarSkillLabel') }));
         profilePanel.append(h('ul', { class: 'bars' }, sum.categories.slice(0, 5).map((c) => h('li', null, h('span', null, c.label || t('cat.' + c.id)), h('span', { class: 'bar' }, h('span', { style: `width:${(c.avg / 5) * 100}%` })), h('b', null, String(c.avg))))));
       } else profilePanel.append(h('p', { class: 'muted' }, t('dash.profileEmpty')));
       profilePanel.append(h('p', null, h('a', { href: '#/skills' }, t('dash.profileGo'))));

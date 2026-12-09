@@ -173,7 +173,7 @@ export default {
   'scanner.cap.1': 'Baru', 'scanner.cap.2': 'Asas', 'scanner.cap.3': 'Sederhana', 'scanner.cap.4': 'Mahir', 'scanner.cap.5': 'Pakar',
   'scanner.summary.title': 'Profil skill anda', 'scanner.summary.note': 'Berdasarkan penilaian sendiri anda. Ini bukan ujian dan bukan ukuran permintaan pasaran.',
   'scanner.summary.categories': 'Kekuatan mengikut kategori', 'scanner.summary.top': 'Skill terkuat', 'scanner.summary.evidence': 'Bukti', 'scanner.summary.evCounts': '{self} dilaporkan sendiri · {prov} ada bukti',
-  'scanner.summary.work': 'Butiran kerja', 'scanner.summary.needMore': 'Skill dalam sekurang-kurangnya 3 kategori diperlukan untuk carta radar. Purata setiap kategori ditunjukkan di bawah.',
+  'scanner.summary.work': 'Butiran kerja', 'scanner.summary.needMore': 'Nilai sekurang-kurangnya 3 skill untuk melihat carta radar. Purata setiap kategori ditunjukkan di sebelah.',
   'scanner.summary.incomplete': 'Lengkapkan langkah 1 hingga 3 untuk melihat ringkasan anda.', 'scanner.summary.radarLabel': 'Carta radar kekuatan skill mengikut kategori, berdasarkan penilaian sendiri, skala 1 hingga 5',
   'scanner.summary.goIdeas': 'Lihat idea servis', 'scanner.summary.editStep': 'Ubah', 'scanner.summary.hours': '{h} jam seminggu', 'scanner.summary.capital': 'Modal RM{c}', 'scanner.summary.equipment': 'Peralatan: {e}', 'scanner.summary.noEquipment': 'Tiada peralatan disenaraikan',
   'match.fitLabel.high': 'Padanan tinggi', 'match.fitLabel.medium': 'Padanan sederhana', 'match.fitLabel.low': 'Padanan rendah', 'match.meterLabel': 'Skor padanan {score} daripada 100',
@@ -206,4 +206,6 @@ export default {
   'fact.finderProspects': '{n} prospek direkodkan',
   'data.statProfiles': 'Profil', 'data.statProjects': 'Projek', 'data.statLeads': 'Lead', 'data.statProspects': 'Prospek', 'data.today': 'hari ini', 'data.daysAgo': '{n} hari lalu',
   'data.staleBackup': 'Backup terakhir anda {n} hari lalu. Disyorkan export backup baharu supaya perubahan terkini selamat.',
+  'scanner.summary.bySkillNote': 'Skill anda berada dalam {n} kategori sahaja, jadi carta menunjukkan tahap setiap skill (bukan setiap kategori).',
+  'scanner.summary.skillLevels': 'Tahap setiap skill', 'scanner.summary.radarSkillLabel': 'Carta radar tahap setiap skill, berdasarkan penilaian sendiri, skala 1 hingga 5',
 };

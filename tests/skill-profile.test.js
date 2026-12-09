@@ -98,3 +98,17 @@ describe('brand assets (approved logo: S + arrow, SIDE white + QUEST gold on nav
     expect(fullSvg({ tagline: true })).toContain('Ubah Kemahiran Anda Jadi Pendapatan'); expect(symbolSvg()).not.toContain('Ubah'); expect(readFileSync('public/brand/favicon.svg', 'utf8')).not.toContain('Ubah');
   });
 });
+
+describe('radar fallback when skills are in fewer than 3 categories', () => {
+  const sk2 = (name, p, cat = 'digital') => ({ id: name, name, categoryId: cat, customCategory: '', proficiency: p, experienceYears: 0, evidenceStatus: 'self-reported', evidenceNote: '' });
+  it('all skills in one category (3+ rated) → radar by individual skill, strongest first', () => {
+    const s = skillSummary({ skills: [sk2('Social media', 5), sk2('Content writing', 4), sk2('Online marketing', 4), sk2('SEO', 2)] });
+    expect(s.radarMode).toBe('skill'); expect(s.skillAxes.map((x) => x.label)).toEqual(['Social media', 'Content writing', 'Online marketing', 'SEO']); expect(s.skillAxes[0].value).toBe(5);
+  });
+  it('3+ categories → radar by category; fewer than 3 rated skills → no radar', () => {
+    expect(skillSummary({ skills: [sk2('a', 3), sk2('b', 3, 'creative'), sk2('c', 3, 'technical')] }).radarMode).toBe('category');
+    expect(skillSummary({ skills: [sk2('a', 3), sk2('b', 3)] }).radarMode).toBeNull();
+    expect(skillSummary({ skills: [sk2('a', 3), sk2('b', 3), { ...sk2('c', 3), rated: false }] }).radarMode).toBeNull();
+  });
+  it('skill axes are capped at 8', () => expect(skillSummary({ skills: Array.from({ length: 10 }, (_, i) => sk2('s' + i, 3)) }).skillAxes).toHaveLength(8));
+});

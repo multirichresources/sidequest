@@ -168,9 +168,14 @@ export function skillScannerModule({ store }) {
         }
         const sum = skillSummary(data); const label = (c) => c.label || t('cat.' + c.id);
         const profile = card(t('scanner.summary.title'), h('p', { class: 'muted' }, t('scanner.summary.note')));
-        const bars = h('ul', { class: 'bars' }, sum.categories.map((c) => h('li', null, h('span', null, label(c)), h('span', { class: 'bar' }, h('span', { style: `width:${(c.avg / 5) * 100}%` })), h('b', null, `${c.avg}`))));
-        profile.append(h('div', { class: 'radar-wrap' }, sum.radarReady ? radarChart(sum.categories.slice(0, 8).map((c) => ({ label: label(c), value: c.avg })), { label: t('scanner.summary.radarLabel') }) : h('p', { class: 'muted' }, t('scanner.summary.needMore')),
-          h('div', null, h('h3', null, t('scanner.summary.categories')), bars)));
+        const bar = (name, v) => h('li', null, h('span', null, name), h('span', { class: 'bar' }, h('span', { style: `width:${(v / 5) * 100}%` })), h('b', null, `${v}`));
+        const catBars = h('ul', { class: 'bars' }, sum.categories.map((c) => bar(label(c), c.avg)));
+        const skillBars = h('ul', { class: 'bars' }, sum.skillAxes.map((x) => bar(x.label, x.value)));
+        let chart; let side;
+        if (sum.radarMode === 'category') { chart = radarChart(sum.categories.slice(0, 8).map((c) => ({ label: label(c), value: c.avg })), { label: t('scanner.summary.radarLabel') }); side = [h('h3', null, t('scanner.summary.categories')), catBars]; }
+        else if (sum.radarMode === 'skill') { chart = radarChart(sum.skillAxes, { label: t('scanner.summary.radarSkillLabel') }); side = [h('p', { class: 'muted' }, t('scanner.summary.bySkillNote', { n: sum.categories.length })), h('h3', null, t('scanner.summary.skillLevels')), skillBars, h('h3', null, t('scanner.summary.categories')), catBars]; }
+        else { chart = h('p', { class: 'muted' }, t('scanner.summary.needMore')); side = [h('h3', null, t('scanner.summary.categories')), catBars]; }
+        profile.append(h('div', { class: 'radar-wrap' }, chart, h('div', null, ...side)));
         const top = card(t('scanner.summary.top'), h('ol', null, sum.top.map((s) => h('li', null, h('strong', null, s.name), ` — ${t('scanner.level.' + s.proficiency)}`))),
           h('h3', null, t('scanner.summary.evidence')), h('p', { class: 'muted' }, t('scanner.summary.evCounts', { self: sum.evidence.self, prov: sum.evidence.provided })));
         const work = card(t('scanner.summary.work'), h('p', null, [t('scanner.summary.hours', { h: data.hoursPerWeek }), t('mode.' + data.workMode), t('scanner.summary.capital', { c: data.startingCapital })].join(' · ')),

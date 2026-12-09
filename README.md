@@ -6,7 +6,7 @@ A mobile-first, local-only web toolkit that helps salaried workers turn skills t
 
 SIDEQUEST is a **workflow**. It does not promise customers, sales or any income, it invents no market demand or prices, and every estimate shows its formula and depends on the user's own inputs.
 
-> Status: all nine MVP modules are implemented (Sprints 1–5). Awaiting owner review; **not deployed**. See `docs/HANDOFF.md`. Specification and decisions: Issue #1.
+> Status: all nine MVP modules implemented and redesigned (dark/premium, approved logo) and **live** at https://multirichresources.github.io/sidequest/ — deployed by the owner. See `docs/HANDOFF.md` and `docs/DESIGN.md`. Specification and decisions: Issue #1 and Issue #17.
 
 ## Modules
 Dashboard (profiles & projects) · Skill Scanner · Opportunity Matcher (rules-based, explainable) · Offer Builder · Pricing Calculator · Portfolio Builder (printable HTML / text) · Client Finder (ethical guidance, editable templates, copy-paste AI prompts) · Client Tracker (7 statuses) · Data (export / import / reset).

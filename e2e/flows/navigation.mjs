@@ -9,14 +9,14 @@ export default async function (t) {
   // ---- mobile, fresh user: welcome → profile → project via hero CTA → next-step CTA ----
   { const ctx = await t.browser.newContext({ viewport: { width: 390, height: 844 } }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(String(e)));
     await p.goto(t.base + 'dashboard'); await p.waitForSelector('h1');
-    ok('brand logo is decorative and the brand link has an accessible name', await p.locator('.brand svg[aria-hidden="true"]').count() === 1 && (await p.locator('.brand').getAttribute('aria-label')).includes('SIDEQUEST'));
+    ok('brand logo is decorative and the brand link has an accessible name', await p.locator('.topbar .brand svg[aria-hidden="true"]').count() === 1 && (await p.locator('.topbar .brand').getAttribute('aria-label')).includes('SIDEQUEST') && (await p.locator('.topbar .brand__quest').innerText()) === 'QUEST');
     ok('bottom bar has 4 tabs (≤5) and no stepper on the dashboard', await p.locator('.tabs a').count() === 4 && await p.locator('.steps').count() === 0);
     await p.fill('input[name=name]', 'Aisyah'); await p.click('button:has-text("Cipta profil")'); await p.waitForSelector('h1:has-text("Hai, Aisyah")');
-    await p.click('.hero button:has-text("Cipta projek")');
-    ok('hero CTA focuses the add-project field for a first-time user', await p.evaluate(() => document.activeElement.name) === 'name' && await p.locator('details.add[open]').count() === 1);
+    await p.click('.next button:has-text("Cipta projek")');
+    ok('next-step CTA focuses the add-project field for a first-time user', await p.evaluate(() => document.activeElement.name) === 'name' && await p.locator('details.add[open]').count() === 1);
     await p.fill('details.add input[name=name]', 'Servis Excel'); await p.click('details.add button[type=submit]'); await p.waitForSelector('text=Projek: Servis Excel');
-    ok('hero shows 0 of 7 steps and exposes a progressbar', (await p.locator('[role=progressbar]').getAttribute('aria-valuenow')) === '0' && await p.locator('[role=progressbar]').getAttribute('aria-valuemax') === '7');
-    await p.click('.hero a:has-text("Sambung: Skills")'); await p.waitForSelector('h1:has-text("Skill Scanner")');
+    ok('progress ring shows 0 of 7 steps and exposes a progressbar', (await p.locator('[role=progressbar]').getAttribute('aria-valuenow')) === '0' && await p.locator('[role=progressbar]').getAttribute('aria-valuemax') === '7');
+    await p.click('.next a:has-text("Sambung: Skills")'); await p.waitForSelector('h1:has-text("Skill Scanner")');
     ok('next-step CTA opens the first incomplete step', p.url().endsWith('#/skills'));
     ok('journey stepper shows 7 steps with the current one marked', await p.locator('.steps li').count() === 7 && (await p.locator('.steps a[aria-current="step"]').innerText()).includes('Skills'));
     await p.click('.steps a[href="#/pricing"]'); await p.waitForSelector('h1:has-text("Pricing Calculator")');
@@ -30,8 +30,8 @@ export default async function (t) {
   // ---- desktop: sidebar replaces tabs/stepper ----
   { const ctx = await t.browser.newContext({ viewport: { width: 1200, height: 800 } }); await ctx.addInitScript((s) => { if (!localStorage.getItem('sidequest:v1')) localStorage.setItem('sidequest:v1', JSON.stringify(s)); }, RICH); const p = await ctx.newPage();
     await p.goto(t.base + 'pricing'); await p.waitForSelector('h1');
-    ok('desktop: sidebar visible with 9 links; tabs and stepper hidden', await p.locator('.sidebar a').count() === 9 && !(await p.locator('.tabs').isVisible()) && !(await p.locator('.steps').isVisible()));
-    ok('desktop: sidebar names are the English module names', JSON.stringify(await p.locator('.sidebar a > span:first-of-type').allInnerTexts()) === JSON.stringify(['Dashboard', 'Skills', 'Ideas', 'Offer', 'Pricing', 'Portfolio', 'Finder', 'Tracker', 'Data']));
+    ok('desktop: sidebar visible with 9 links; tabs and stepper hidden', await p.locator('.sidebar li a').count() === 9 && !(await p.locator('.tabs').isVisible()) && !(await p.locator('.steps').isVisible()));
+    ok('desktop: sidebar names are the English module names', JSON.stringify(await p.locator('.sidebar li a > span:first-of-type').allInnerTexts()) === JSON.stringify(['Dashboard', 'Skills', 'Ideas', 'Offer', 'Pricing', 'Portfolio', 'Finder', 'Tracker', 'Data']));
     ok('desktop: done steps are ticked for assistive tech too', await p.locator('.sidebar a:has-text("Skills") .sr-only').count() === 1);
     await ctx.close(); }
 

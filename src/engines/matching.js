@@ -43,6 +43,7 @@ export function scoreService(profile, service) {
   const skillPart = Math.min(1, scored[0].m + (scored.length > 1 ? 0.1 : 0));
   scored.slice(0, 2).forEach(({ sk }) => reasons.push({ key: 'reason.skill', params: { skill: sk.name, level: sk.proficiency } }));
   if (scored.some(({ sk }) => sk.evidenceStatus === 'self-reported')) assumptions.push('selfReported');
+  if (scored.some(({ sk }) => sk.rated === false)) assumptions.push('skillUnrated');
 
   const hours = Number(profile.hoursPerWeek) || 0;
   const hoursPart = Math.min(1, hours / service.minHours);

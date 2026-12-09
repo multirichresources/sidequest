@@ -10,9 +10,9 @@ export default async function (t) {
   const U = './#/';
   await p.goto(U + 'dashboard'); await p.fill('input[name=name]', 'Aisyah'); await p.click('button:has-text("Cipta profil")');
   await p.fill('details.add input[name=name]', 'Ujian'); await p.click('details.add button[type=submit]');
-  // seed skills + choose an idea via UI quickly
-  await p.goto(U + 'skills'); await p.click('button:has-text("Tambah skill")'); await p.fill('.subform input[name=name]', 'Excel'); await p.selectOption('.subform select[name=categoryId]', 'administrative'); await p.click('form.subform button[type=submit]'); await p.waitForSelector('li:has-text("Excel")');
-  await p.fill('input[name=equipment]', 'komputer'); await p.fill('input[name=hoursPerWeek]', '8'); await p.selectOption('select[name=workMode]', 'online'); await p.fill('input[name=startingCapital]', '0'); await p.click('button:has-text("Simpan butiran kerja")'); await p.waitForTimeout(300);
+  // seed skills directly (the Skill Scanner wizard has its own flow), then choose an idea through the UI
+  await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('sidequest:v1')); s.projects[0].skills = { skills: [{ id: 's1', name: 'Excel', categoryId: 'administrative', customCategory: '', proficiency: 4, experienceYears: 2, evidenceStatus: 'self-reported', evidenceNote: '', rated: true }], equipment: ['komputer'], hoursPerWeek: 8, workMode: 'online', startingCapital: 0 }; localStorage.setItem('sidequest:v1', JSON.stringify(s)); });
+  await p.reload();
   await p.goto(U + 'opportunities'); await p.click('main p button.btn--primary'); await p.waitForSelector('.suggestion'); await p.locator('.suggestion').first().locator('button:has-text("Pilih idea ini")').click(); await p.waitForTimeout(200);
   const chosen = await p.locator('.suggestion:has(.tag:has-text("Dipilih")) h2').innerText();
   // ---- Offer
@@ -54,7 +54,7 @@ export default async function (t) {
   ok('HTML export escapes user markup', html.includes('&lt;b&gt;hamparan&lt;/b&gt;') && !html.includes('<b>hamparan</b>'));
   ok('HTML export labels sample', html.includes('CONTOH ILUSTRASI'));
   // dashboard progress
-  await p.goto(U + 'dashboard'); ok('dashboard journey shows ≥5 steps done', await p.locator('.journey .done').count() >= 5);
+  await p.goto(U + 'dashboard'); ok('dashboard journey shows ≥5 steps done', await p.locator('.timeline .done').count() >= 5);
   const ov = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth); ok('no overflow dashboard', ov);
   await p.goto(U + 'pricing'); await p.waitForSelector('h1'); ok('no overflow pricing', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await p.screenshot({ path: t.tmp + '/s3-pricing.png', fullPage: true });

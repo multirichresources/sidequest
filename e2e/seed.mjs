@@ -11,3 +11,13 @@ export const PAGES = ['dashboard', 'skills', 'opportunities', 'offer', 'pricing'
 // Same data with long unbroken strings in every user-visible text field.
 const L = (n) => n + 'x'.repeat(70);
 export const LONG = JSON.parse(JSON.stringify(RICH, (k, v) => (typeof v === 'string' && ['name', 'notes', 'contact', 'channel', 'nextAction', 'title', 'headline', 'summary', 'serviceName', 'customer', 'problem', 'scope', 'turnaround', 'description', 'displayName', 'brief'].includes(k) ? L(v.slice(0, 3)) : v)));
+
+// DEMO data for design previews/screenshots only (never shipped to users): richer, so charts have something to show.
+const sk = (id, name, categoryId, proficiency, years, ev = 'self-reported', note = '', customCategory = '') => ({ id, name, categoryId, customCategory, proficiency, experienceYears: years, evidenceStatus: ev, evidenceNote: note, rated: true });
+export const DEMO = JSON.parse(JSON.stringify(RICH));
+DEMO.projects[0].name = 'Servis spreadsheet untuk kedai kecil';
+DEMO.projects[0].pricing.chosenPrice = '';
+DEMO.projects[0].skills = { skills: [sk('d1', 'Excel', 'administrative', 5, 6, 'evidence-provided', 'Templat laporan jualan sendiri'), sk('d2', 'Laporan', 'administrative', 4, 4), sk('d3', 'Canva', 'creative', 3, 2), sk('d4', 'Fotografi', 'creative', 2, 1), sk('d5', 'Tuisyen matematik', 'education', 4, 3), sk('d6', 'Presentation', 'communication', 3, 5), sk('d7', 'Automasi spreadsheet', 'technical', 3, 1)],
+  equipment: ['komputer', 'telefon'], hoursPerWeek: 8, workMode: 'online', startingCapital: 150 };
+DEMO.projects[0].leads = [['Kedai Runcit Ali', 'contacted'], ['Butik Aira', 'replied'], ['Bakery Hana', 'interested'], ['Gerai Ahmad', 'new'], ['Kedai Buku Sari', 'negotiation'], ['Cafe Liyana', 'lost'], ['Kedai Kasut Daud', 'won']]
+  .map(([name, status], i) => ({ id: 'dl' + i, name, contact: '', channel: '', status, notes: '', nextAction: '', nextActionDate: '', createdAt: 'x', updatedAt: 'x', closedAt: null, history: [] }));

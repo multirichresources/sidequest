@@ -11,25 +11,26 @@ const lum = (hex) => { const n = parseInt(hex.slice(1), 16); return 0.2126 * lin
 export const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
 const blend = (fg, bg, alpha) => { const f = parseInt(fg.slice(1), 16), b = parseInt(bg.slice(1), 16); const ch = (s) => Math.round(alpha * ((f >> s) & 255) + (1 - alpha) * ((b >> s) & 255)); return '#' + [16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join(''); };
 
-const c = Object.fromEntries(['text', 'muted', 'bg', 'surface', 'surface-2', 'primary', 'primary-strong', 'primary-text', 'header', 'header-text', 'accent', 'accent-strong', 'accent-text', 'accent-soft', 'border-strong',
-  'danger', 'danger-soft', 'danger-text', 'success', 'success-soft', 'info-bg', 'focus'].map((k) => [k, v('c-' + k)]));
+const c = Object.fromEntries(['bg', 'bg-elev', 'surface', 'surface-2', 'surface-3', 'border-strong', 'text', 'muted', 'primary', 'primary-strong', 'primary-text', 'link', 'primary-soft', 'primary-soft-text',
+  'gold', 'gold-strong', 'on-gold', 'gold-soft', 'gold-soft-text', 'success', 'success-soft', 'success-solid', 'danger', 'danger-soft', 'danger-solid', 'info', 'info-bg', 'focus', 'navy'].map((k) => [k, v('c-' + k)]));
 const W = '#ffffff';
+const SURFACES = ['bg', 'bg-elev', 'surface', 'surface-2', 'surface-3'];
 
 const TEXT_PAIRS = [
-  ['body text on page', c.text, c.bg], ['body text on card', c.text, c.surface], ['body text on tinted surface', c.text, c['surface-2']], ['body text on info banner', c.text, c['info-bg']],
-  ['muted/hint text on page', c.muted, c.bg], ['muted/hint text on card', c.muted, c.surface], ['muted text on tinted surface/stat', c.muted, c['surface-2']],
-  ['header text on header', c['header-text'], c.header], ['hero/white text on primary', W, c.primary], ['white text on primary hover', W, c['primary-strong']],
-  ['outline buttons/links (primary-strong) on card', c['primary-strong'], c.surface], ['primary links on page', c.primary, c.bg], ['outline button hover text on tinted surface', c['primary-strong'], c['surface-2']],
-  ['accent CTA text on accent', c['accent-text'], c.accent], ['accent CTA text on accent hover', c['accent-text'], c['accent-strong']],
-  ['accent-strong label on card (unverified)', c['accent-strong'], c.surface], ['accent-strong on accent-soft (price, tag)', c['accent-strong'], c['accent-soft']],
-  ['danger text/buttons on card', c.danger, c.surface], ['danger text on danger-soft (error banner, tag)', c['danger-text'], c['danger-soft']], ['danger outline hover text on danger-soft', c.danger, c['danger-soft']],
-  ['white on danger (toast, confirm)', W, c.danger], ['white on success (toast, done badge)', W, c.success], ['white on dark toast', W, c.text],
-  ['ok tag text on success-soft', '#065f46', c['success-soft']], ['muted tag text on tinted surface', c.text, c['surface-2']],
+  ...SURFACES.flatMap((k) => [[`body text on ${k}`, c.text, c[k]], [`muted text on ${k}`, c.muted, c[k]], [`link (violet-300) on ${k}`, c.link, c[k]]]),
+  ['white on primary (buttons)', c['primary-text'], c.primary], ['white on primary hover', W, c['primary-strong']],
+  ['dark text on gold (next-step CTA)', c['on-gold'], c.gold], ['dark text on gold hover', c['on-gold'], c['gold-strong']],
+  ['violet tag text on violet tint', c['primary-soft-text'], c['primary-soft']], ['gold tag/label text on gold tint', c['gold-soft-text'], c['gold-soft']], ['gold label on card', c['gold-soft-text'], c.surface],
+  ['success text on card', c.success, c.surface], ['success text on success tint', c.success, c['success-soft']], ['white on success-solid (done node, toast)', W, c['success-solid']],
+  ['danger text on card', c.danger, c.surface], ['danger text on danger tint', '#fca5a5', c['danger-soft']], ['white on danger-solid (confirm, toast)', W, c['danger-solid']], ['danger text on danger tint (banner uses body text)', c.text, c['danger-soft']],
+  ['body text on info banner', c.text, c['info-bg']], ['tag text on muted tag', c.text, c['surface-3']],
+  ['QUEST gold wordmark on header surface', c.gold, c['bg-elev']], ['SIDE white wordmark on header surface', W, c['bg-elev']],
   ['exported portfolio: body', '#14232b', W], ['exported portfolio: subtitle/footer', '#4a5b64', W], ['exported portfolio: sample label', '#b45309', W],
 ];
-const UI_PAIRS = [['input border on white', c['border-strong'], W], ['step-pill border on card', c['border-strong'], c.surface], ['focus ring on card', c.focus, c.surface], ['focus ring on page', c.focus, c.bg],
-  ['focus ring (white) on header', W, c.header], ['focus ring (white) on primary hero', W, c.primary], ['progress fill on track', '#fdba74', c['primary-strong']],
-  ['done check (success) on card', c.success, c.surface], ['active tab/primary indicator on card', c.primary, c.surface]];
+const UI_PAIRS = [['input border on input background', c['border-strong'], c['surface-2']], ['input border on card', c['border-strong'], c.surface], ['step-pill border on card', c['border-strong'], c.surface],
+  ['focus ring on page', c.focus, c.bg], ['focus ring on card', c.focus, c.surface], ['focus ring on raised surface', c.focus, c['surface-3']],
+  ['active tab/violet indicator on elevated surface', '#8b5cf6', c['bg-elev']], ['done check on card', c.success, c.surface], ['radar outline on card', '#8b5cf6', c.surface],
+  ['gold dot on card', c.gold, c.surface], ['logo gold arrow on navy', c.gold, c.navy], ['logo violet on navy', '#9d5cff', c.navy], ['logo blue on navy', '#38a3ff', c.navy]];
 
 describe('WCAG AA colour contrast', () => {
   it.each(TEXT_PAIRS)('text: %s ≥ 4.5:1', (_, fg, back) => expect(ratio(fg, back)).toBeGreaterThanOrEqual(4.5));

@@ -11,7 +11,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "vite build && node e2e/run.mjs",
-    "verify": "npm test && npm run build"
+    "verify": "npm test && npm run build",
+    "brand": "node scripts/build-brand.mjs",
+    "design-preview": "npm run build && node scripts/design-preview.mjs"
   },
   "devDependencies": {
     "axe-core": "^4.14.1",
@@ -21,5 +23,8 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1"
   }
 }

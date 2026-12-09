@@ -8,6 +8,10 @@ import { icon } from '../../components/icons.js';
 import { logoMark } from '../../components/logo.js';
 import { JOURNEY } from '../../components/navigation.js';
 import { t } from '../../i18n/index.js';
+import { stepFact, pipelineCounts } from '../../engines/dashboard.js';
+import { skillSummary } from '../../engines/skill-profile.js';
+import { radarChart, progressRing } from '../../components/charts.js';
+import { suggestionTitle } from '../opportunity-matcher/index.js';
 
 export function dashboardModule({ store, modules }) {
   function profileForm({ initial, onDone, submitLabel }) {
@@ -43,7 +47,7 @@ export function dashboardModule({ store, modules }) {
       const profile = store.activeProfile();
       if (!profile) {
         root.append(...notices,
-          h('section', { class: 'hero' }, h('div', { class: 'row' }, logoMark(40), h('p', { class: 'hero__meta' }, t('dash.welcome'))), h('h1', null, t('dash.createProfileTitle')), h('p', null, t('dash.createProfileText'))),
+          h('section', { class: 'next' }, h('div', { class: 'row' }, logoMark(44), h('p', { class: 'eyebrow' }, t('dash.welcome'))), h('h1', null, t('dash.createProfileTitle')), h('p', { class: 'lead' }, t('dash.createProfileText'))),
           card(null, profileForm({ submitLabel: t('dash.createProfile'), onDone: (value, showErr) => finish(store.createProfile({ name: value }), 'dash.profileCreated', (e) => showErr(e.name)) })));
         return root;
       }
@@ -86,27 +90,54 @@ export function dashboardModule({ store, modules }) {
           projectForm({ submitLabel: t('dash.createProject'), onDone: (v, showErr) => finish(store.createProject(profile.id, v), 'dash.projectCreated', showErr) }))],
         { open: !active, iconName: 'home' });
 
-      // ---- hero: greeting, progress, one clear next step ----
-      const hero = h('section', { class: 'hero', 'aria-labelledby': 'hero-title' },
-        h('h1', { id: 'hero-title' }, t('dash.hello', { name: profile.name })),
-        active ? h('p', { class: 'hero__meta' }, t('dash.project', { project: active.name })) : h('p', { class: 'hero__meta' }, t('dash.noProjects')));
-      if (active) {
-        hero.append(h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': JOURNEY.length, 'aria-valuenow': done, 'aria-label': t('dash.progress', { done, total: JOURNEY.length }) }, h('span', { style: `width:${Math.round((done / JOURNEY.length) * 100)}%` })),
-          h('p', null, t('dash.progress', { done, total: JOURNEY.length })),
-          nextKey ? h('a', { class: 'btn btn--accent', href: `#/${nextKey}` }, t('dash.continue', { step: t('nav.' + nextKey) }), icon('chevronRight', 18)) : h('p', null, t('dash.allDone')));
-      } else {
-        hero.append(h('p', null, t('dash.noProjectsText')), h('button', { class: 'btn btn--accent', type: 'button', onClick: () => {
-          manage.open = true; const add = manage.querySelector('details.add'); if (add) add.open = true;
-          manage.scrollIntoView({ block: 'start' }); manage.querySelector('details.add input[name=name]')?.focus(); } }, icon('plus', 18), t('dash.createProject')));
-      }
-      root.append(...notices, hero);
+      // ---- header ----
+      root.append(...notices, h('p', { class: 'eyebrow' }, active ? t('dash.project', { project: active.name }) : t('dash.noProjects')), h('h1', null, t('dash.hello', { name: profile.name })));
 
-      // ---- journey ----
-      root.append(h('h2', null, t('dash.journey')), h('ol', { class: 'journey' }, JOURNEY.map((key, i) => h('li', null,
-        h('a', { href: `#/${key}`, class: stepDone(key) ? 'done' : '' },
-          h('span', { class: 'num', 'aria-hidden': 'true' }, stepDone(key) ? icon('check', 18) : String(i + 1)),
-          h('span', { class: 'txt' }, h('strong', null, t('nav.' + key)), h('span', null, t('step.' + key)), stepDone(key) ? h('span', { class: 'sr-only' }, ` (${t('common.done')})`) : null),
-          h('span', { class: 'go' }, icon('chevronRight', 20)))))));
+      // ---- left column: next step + journey (facts come only from saved data) ----
+      const left = h('div');
+      const ring = h('div', { class: 'ring', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': JOURNEY.length, 'aria-valuenow': done, 'aria-label': t('dash.progress', { done, total: JOURNEY.length }) },
+        progressRing(done, JOURNEY.length), h('div', { class: 'ring__label' }, h('span', null, `${done}/${JOURNEY.length}`, h('small', null, t('dash.ringDone')))));
+      if (active) {
+        left.append(h('section', { class: 'next', 'aria-label': t('dash.nextLabel') }, h('div', { class: 'next__body' }, ring,
+          h('div', { class: 'next__text' }, nextKey
+            ? [h('p', { class: 'eyebrow' }, t('dash.nextLabel')), h('h2', null, t('nav.' + nextKey)), h('p', null, t('step.' + nextKey)),
+               h('a', { class: 'btn btn--accent', href: `#/${nextKey}` }, t('dash.continue', { step: t('nav.' + nextKey) }), icon('chevronRight', 18))]
+            : [h('h2', null, t('dash.progress', { done, total: JOURNEY.length })), h('p', null, t('dash.allDone'))]))));
+      } else {
+        left.append(h('section', { class: 'next' }, h('h2', null, t('dash.noProjects')), h('p', null, t('dash.noProjectsText')),
+          h('button', { class: 'btn btn--accent', type: 'button', onClick: () => {
+            manage.open = true; const add = manage.querySelector('details.add'); if (add) add.open = true;
+            manage.scrollIntoView({ block: 'start' }); manage.querySelector('details.add input[name=name]')?.focus(); } }, icon('plus', 18), t('dash.createProject'))));
+      }
+      const ideaTitle = (() => { const pick = active?.opportunities?.suggestions?.find((x) => x.selected); return pick ? suggestionTitle(pick) : undefined; })();
+      left.append(h('h2', null, t('dash.journey')), h('ol', { class: 'timeline' }, JOURNEY.map((key, i) => {
+        const isDone = stepDone(key); const isNext = key === nextKey && active; const fact = stepFact(key, active, { ideaTitle });
+        return h('li', { class: isDone ? 'done' : isNext ? 'current' : '' },
+          h('span', { class: 'node', 'aria-hidden': 'true' }, isDone ? icon('check', 16) : String(i + 1)),
+          h('a', { href: `#/${key}` }, h('span', { class: 'txt' }, h('strong', null, t('nav.' + key)), h('span', null, t('step.' + key)), fact ? h('span', { class: 'fact' }, t(fact.key, fact.params)) : null,
+            isDone ? h('span', { class: 'sr-only' }, ` (${t('common.done')})`) : null), isNext ? h('span', { class: 'tag tag--accent' }, t('dash.stateNext')) : null, h('span', { class: 'go' }, icon('chevronRight', 20))));
+      })));
+
+      // ---- right column: real-data panels only ----
+      const right = h('aside', { 'aria-label': t('dash.profilePanel') });
+      const sum = skillSummary(active?.skills);
+      const profilePanel = h('section', { class: 'panel' }, h('h2', null, t('dash.profilePanel')));
+      if (sum.rated > 0) {
+        if (sum.radarReady) profilePanel.append(radarChart(sum.categories.slice(0, 6).map((c) => ({ label: c.label || t('cat.' + c.id), value: c.avg })), { label: t('scanner.summary.radarLabel') }));
+        profilePanel.append(h('ul', { class: 'bars' }, sum.categories.slice(0, 5).map((c) => h('li', null, h('span', null, c.label || t('cat.' + c.id)), h('span', { class: 'bar' }, h('span', { style: `width:${(c.avg / 5) * 100}%` })), h('b', null, String(c.avg))))));
+      } else profilePanel.append(h('p', { class: 'muted' }, t('dash.profileEmpty')));
+      profilePanel.append(h('p', null, h('a', { href: '#/skills' }, t('dash.profileGo'))));
+      const counts = pipelineCounts(active?.leads);
+      const PCOL = { new: '#60a5fa', contacted: '#8b5cf6', replied: '#a78bfa', interested: '#fbbf24', negotiation: '#f59e0b', won: '#34d399', lost: '#6b7590' };
+      const pipePanel = h('section', { class: 'panel' }, h('h2', null, t('dash.pipelinePanel')));
+      if (counts.length) {
+        const total = counts.reduce((n, c) => n + c.count, 0);
+        pipePanel.append(h('div', { class: 'pipeline', role: 'img', 'aria-label': counts.map((c) => `${t('status.' + c.status)}: ${c.count}`).join(', ') }, counts.map((c) => h('span', { style: `width:${(c.count / total) * 100}%;background:${PCOL[c.status]}` }))),
+          h('ul', { class: 'legend' }, counts.map((c) => h('li', null, h('i', { style: `background:${PCOL[c.status]}` }), t('status.' + c.status), h('b', null, String(c.count))))));
+      } else pipePanel.append(h('p', { class: 'muted' }, t('dash.pipelineEmpty')));
+      pipePanel.append(h('p', null, h('a', { href: '#/tracker' }, t('dash.pipelineGo'))));
+      right.append(profilePanel, pipePanel);
+      root.append(h('div', { class: 'dash-grid' }, left, right));
 
       root.append(h('p', { class: 'note-line' }, h('span', null, t('dash.dataNote')),
         data.lastBackupAt ? null : h('span', null, t('dash.neverBackup')), h('a', { href: '#/data' }, t('dash.backupLink'))));

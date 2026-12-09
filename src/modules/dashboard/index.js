@@ -11,6 +11,7 @@ import { t } from '../../i18n/index.js';
 import { stepFact, pipelineCounts } from '../../engines/dashboard.js';
 import { skillSummary } from '../../engines/skill-profile.js';
 import { radarChart, progressRing } from '../../components/charts.js';
+import { STATUS_COLORS } from '../../components/status.js';
 import { suggestionTitle } from '../opportunity-matcher/index.js';
 
 export function dashboardModule({ store, modules }) {
@@ -128,7 +129,7 @@ export function dashboardModule({ store, modules }) {
       } else profilePanel.append(h('p', { class: 'muted' }, t('dash.profileEmpty')));
       profilePanel.append(h('p', null, h('a', { href: '#/skills' }, t('dash.profileGo'))));
       const counts = pipelineCounts(active?.leads);
-      const PCOL = { new: '#60a5fa', contacted: '#8b5cf6', replied: '#a78bfa', interested: '#fbbf24', negotiation: '#f59e0b', won: '#34d399', lost: '#6b7590' };
+      const PCOL = STATUS_COLORS;
       const pipePanel = h('section', { class: 'panel' }, h('h2', null, t('dash.pipelinePanel')));
       if (counts.length) {
         const total = counts.reduce((n, c) => n + c.count, 0);

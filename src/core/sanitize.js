@@ -11,6 +11,14 @@ const strArr = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string')
 const numOrNull = (v) => (v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
 const arr = (v) => (Array.isArray(v) ? v : []);
 
+const BREAKDOWN_KEYS = ['skill', 'hours', 'mode', 'equipment', 'capital'];
+function cleanBreakdown(b) {
+  if (!isObj(b)) return null;
+  const out = {};
+  for (const k of BREAKDOWN_KEYS) { if (!isObj(b[k]) || !Number.isFinite(Number(b[k].points)) || !Number.isFinite(Number(b[k].max))) return null; out[k] = { points: Number(b[k].points), max: Number(b[k].max) }; }
+  return out;
+}
+
 export function sanitizeProject(p) {
   let dropped = 0;
   const keep = (list, fn) => { const out = []; for (const x of arr(list)) { const r = fn(x); if (r) out.push(r); else dropped++; } return out; };
@@ -29,7 +37,7 @@ export function sanitizeProject(p) {
     suggestions: keep(p.opportunities.suggestions, (s) => (isObj(s) && typeof s.id === 'string' && typeof s.title === 'string' ? {
       id: s.id, source: s.source === 'custom' ? 'custom' : 'engine', serviceId: typeof s.serviceId === 'string' ? s.serviceId : null, title: str(s.title, 120), description: str(s.description, 1000),
       reasons: arr(s.reasons).filter((r) => isObj(r) && typeof r.key === 'string').map((r) => ({ key: r.key, params: isObj(r.params) ? r.params : {} })), assumptions: strArr(s.assumptions),
-      confidence: ['high', 'medium', 'low'].includes(s.confidence) ? s.confidence : null, score: numOrNull(s.score), notes: str(s.notes, 1000), edited: Boolean(s.edited), selected: Boolean(s.selected) } : null)),
+      confidence: ['high', 'medium', 'low'].includes(s.confidence) ? s.confidence : null, score: numOrNull(s.score), breakdown: cleanBreakdown(s.breakdown), notes: str(s.notes, 1000), edited: Boolean(s.edited), selected: Boolean(s.selected) } : null)),
   };
 
   out.offer = !isObj(p.offer) ? null : {

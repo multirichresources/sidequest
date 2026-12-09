@@ -89,3 +89,20 @@ describe('service catalogue (product rules)', () => {
     ['skill', 'hoursOk', 'hoursLow', 'modeOk', 'modeMismatch', 'equipmentOk', 'equipmentMissing', 'capitalNone', 'capitalSome', 'capitalNone0'].forEach((r) => expect(ms['reason.' + r]).toBeTruthy());
   });
 });
+
+import { WEIGHTS } from '../src/engines/matching.js';
+describe('transparent score breakdown', () => {
+  const skills = [{ id: 'e', name: 'Excel', categoryId: 'administrative', proficiency: 4, evidenceStatus: 'self-reported' }];
+  const prof = { skills, hoursPerWeek: 8, workMode: 'online', startingCapital: 0, equipment: ['komputer'] };
+  it('every result has five parts that never exceed their weight and sum (rounded) to the score', () => {
+    const { results } = matchServices(prof);
+    expect(results.length).toBeGreaterThan(0);
+    for (const r of results) {
+      expect(Object.keys(r.breakdown)).toEqual(['skill', 'hours', 'mode', 'equipment', 'capital']);
+      for (const [k, v] of Object.entries(r.breakdown)) { expect(v.max).toBe(WEIGHTS[k]); expect(v.points).toBeGreaterThanOrEqual(0); expect(v.points).toBeLessThanOrEqual(v.max); }
+      const sum = Object.values(r.breakdown).reduce((a, v) => a + v.points, 0);
+      expect(Math.abs(sum - r.score)).toBeLessThanOrEqual(0.5 + 0.05 * 5);
+    }
+  });
+  it('weights add up to 100 so the score is a true out-of-100', () => expect(Object.values(WEIGHTS).reduce((a, b) => a + b, 0)).toBe(100));
+});

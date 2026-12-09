@@ -5,7 +5,8 @@ import { SERVICE_CATALOGUE } from '../data/service-catalogue.js';
 
 export const MAX_SUGGESTIONS = 3;
 export const MIN_SCORE = 45;
-const W = { skill: 50, hours: 15, mode: 10, equipment: 15, capital: 10 };
+export const WEIGHTS = { skill: 50, hours: 15, mode: 10, equipment: 15, capital: 10 };
+const W = WEIGHTS;
 
 export const norm = (v) => String(v ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 
@@ -66,9 +67,12 @@ export function scoreService(profile, service) {
   else if (capital > 0) reasons.push({ key: 'reason.capitalSome', params: { capital } });
   else { reasons.push({ key: 'reason.capitalNone0', params: {} }); assumptions.push('capitalTight'); }
 
-  const score = Math.round(W.skill * skillPart + W.hours * hoursPart + W.mode * modePart + W.equipment * eqPart + W.capital * capitalPart);
+  // Transparent score: each part is its share of the weight; the total is their sum, rounded.
+  const parts = { skill: W.skill * skillPart, hours: W.hours * hoursPart, mode: W.mode * modePart, equipment: W.equipment * eqPart, capital: W.capital * capitalPart };
+  const score = Math.round(Object.values(parts).reduce((a, b) => a + b, 0));
+  const breakdown = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, { points: Math.round(v * 10) / 10, max: W[k] }]));
   const confidence = score >= 75 ? 'high' : score >= 60 ? 'medium' : 'low';
-  return { serviceId: service.id, score, confidence, reasons, assumptions };
+  return { serviceId: service.id, score, confidence, reasons, assumptions, breakdown };
 }
 
 /**

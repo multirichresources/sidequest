@@ -1,87 +1,81 @@
 import { h } from '../../components/dom.js';
 import { card, emptyState, banner } from '../../components/cards.js';
 import { field } from '../../components/forms.js';
+import { errText } from '../../components/errors.js';
 import { confirmDialog } from '../../components/modal.js';
 import { notify } from '../../components/notifications.js';
+import { t } from '../../i18n/index.js';
 
 export function dashboardModule({ store, modules }) {
   function profileForm({ initial, onDone, submitLabel }) {
-    const name = field({ label: 'Profile name', name: 'name', value: initial?.name ?? '', required: true, hint: 'Your name or a nickname. No sensitive details needed.' });
-    const form = h('form', { novalidate: true, onSubmit: (e) => { e.preventDefault(); onDone(name.control.value, (msg) => {
-      const m = name.el.querySelector('.field__hint,.field__error'); m.textContent = msg || ''; m.className = 'field__error'; m.setAttribute('role', 'alert');
-      name.control.setAttribute('aria-invalid', 'true'); name.control.focus(); }); } },
+    const name = field({ label: t('field.profileName'), name: 'name', value: initial?.name ?? '', required: true, hint: t('field.profileNameHint') });
+    return h('form', { novalidate: true, onSubmit: (e) => { e.preventDefault(); onDone(name.control.value, (code) => { name.setError(errText(code)); name.control.focus(); }); } },
       name.el, h('button', { class: 'btn btn--primary', type: 'submit' }, submitLabel));
-    return form;
   }
 
   function projectForm({ initial, onDone, submitLabel }) {
-    const name = field({ label: 'Project name', name: 'name', value: initial?.name ?? '', required: true, hint: 'e.g. "Freelance bookkeeping test".' });
-    const notes = field({ label: 'Notes (optional)', name: 'notes', value: initial?.notes ?? '', multiline: true });
+    const name = field({ label: t('field.projectName'), name: 'name', value: initial?.name ?? '', required: true, hint: t('field.projectNameHint') });
+    const notes = field({ label: `${t('field.notes')} ${t('common.optional')}`, name: 'notes', value: initial?.notes ?? '', type: 'textarea' });
     return h('form', { novalidate: true, onSubmit: (e) => { e.preventDefault(); onDone({ name: name.control.value, notes: notes.control.value }, (errs) => {
-      for (const [f, key] of [[name, 'name'], [notes, 'notes']]) {
-        const m = f.el.querySelector('.field__hint,.field__error'); m.textContent = errs[key] || ''; m.className = errs[key] ? 'field__error' : 'field__hint';
-        errs[key] ? f.control.setAttribute('aria-invalid', 'true') : f.control.removeAttribute('aria-invalid'); }
-      (errs.name ? name : notes).control.focus(); }); } },
+      name.setError(errText(errs.name)); notes.setError(errText(errs.notes)); (errs.name ? name : notes).control.focus(); }); } },
       name.el, notes.el, h('button', { class: 'btn btn--primary', type: 'submit' }, submitLabel));
   }
 
   return {
     render(rerender) {
       const data = store.get();
-      const root = h('div', null, h('h1', null, 'Dashboard'));
+      const root = h('div', null, h('h1', null, t('dash.title')));
       const loadErr = store.getLoadError();
-      if (loadErr) root.append(banner(loadErr.message + ' Your previous data was not loaded.', 'error'));
-      root.append(banner('Your data is stored only in this browser. Clearing browser data will delete it, so export a backup regularly (backup tools arrive in Sprint 4). SIDEQUEST gives you a structured workflow; it cannot promise customers or income.', 'info'));
+      if (loadErr) root.append(banner(`${loadErr.message} ${t('dash.loadError')}`, 'error'));
+      root.append(banner(t('dash.warn'), 'info'));
 
       const profile = store.activeProfile();
       if (!profile) {
-        root.append(card('Welcome to SIDEQUEST', emptyState('Create your profile', 'Start with a profile, then add a project for the service you want to test.',
-          profileForm({ submitLabel: 'Create profile', onDone: (value, showErr) => {
+        root.append(card(t('dash.welcome'), emptyState(t('dash.createProfileTitle'), t('dash.createProfileText'),
+          profileForm({ submitLabel: t('dash.createProfile'), onDone: (value, showErr) => {
             const r = store.createProfile({ name: value });
             if (!r.ok) return showErr(r.errors.name);
-            notify('Profile created.', 'success'); rerender(); } }))));
+            notify(t('dash.profileCreated'), 'success'); rerender(); } }))));
         return root;
       }
 
       const projects = store.projectsOf(profile.id);
-      const head = h('div', { class: 'row' }, h('p', null, 'Profile: ', h('strong', null, profile.name)),
-        data.profiles.length > 1 ? (() => { const s = h('select', { 'aria-label': 'Switch profile', onChange: (e) => { store.switchProfile(e.target.value); rerender(); } },
-          data.profiles.map((p) => h('option', { value: p.id, selected: p.id === profile.id }, p.name))); return s; })() : null,
-        h('button', { class: 'btn', type: 'button', onClick: () => { const f = profileForm({ initial: profile, submitLabel: 'Save name', onDone: (v, showErr) => {
-          const r = store.updateProfile(profile.id, { name: v }); if (!r.ok) return showErr(r.errors.name); notify('Profile renamed.', 'success'); rerender(); } });
-          holder.replaceChildren(f); f.querySelector('input').focus(); } }, 'Rename'),
-        h('button', { class: 'btn', type: 'button', onClick: () => { const f = profileForm({ submitLabel: 'Add profile', onDone: (v, showErr) => {
-          const r = store.createProfile({ name: v }); if (!r.ok) return showErr(r.errors.name); notify('Profile created.', 'success'); rerender(); } });
-          holder.replaceChildren(f); f.querySelector('input').focus(); } }, 'New profile'),
-        h('button', { class: 'btn btn--danger', type: 'button', onClick: async () => {
-          const n = projects.length;
-          if (await confirmDialog({ title: 'Delete profile?', message: `This permanently deletes "${profile.name}" and its ${n} project${n === 1 ? '' : 's'}. This cannot be undone.`, confirmLabel: 'Delete profile', danger: true })) {
-            store.deleteProfile(profile.id); notify('Profile deleted.', 'success'); rerender(); } } }, 'Delete'));
       const holder = h('div');
+      const openForm = (form) => { holder.replaceChildren(form); form.querySelector('input,textarea')?.focus(); };
+      const head = h('div', { class: 'row' }, h('p', null, t('dash.profile'), ' ', h('strong', null, profile.name)),
+        data.profiles.length > 1 ? h('select', { 'aria-label': t('dash.switchProfile'), onChange: (e) => { store.switchProfile(e.target.value); rerender(); } },
+          data.profiles.map((p) => h('option', { value: p.id, selected: p.id === profile.id }, p.name))) : null,
+        h('button', { class: 'btn', type: 'button', onClick: () => openForm(profileForm({ initial: profile, submitLabel: t('dash.saveName'), onDone: (v, showErr) => {
+          const r = store.updateProfile(profile.id, { name: v }); if (!r.ok) return showErr(r.errors.name); notify(t('dash.profileRenamed'), 'success'); rerender(); } })) }, t('common.rename')),
+        h('button', { class: 'btn', type: 'button', onClick: () => openForm(profileForm({ submitLabel: t('dash.addProfile'), onDone: (v, showErr) => {
+          const r = store.createProfile({ name: v }); if (!r.ok) return showErr(r.errors.name); notify(t('dash.profileCreated'), 'success'); rerender(); } })) }, t('dash.newProfile')),
+        h('button', { class: 'btn btn--danger', type: 'button', onClick: async () => {
+          if (await confirmDialog({ title: t('dash.deleteProfileTitle'), message: t('dash.deleteProfileMsg', { name: profile.name, n: projects.length }), confirmLabel: t('dash.deleteProfileBtn'), danger: true })) {
+            store.deleteProfile(profile.id); notify(t('dash.profileDeleted'), 'success'); rerender(); } } }, t('common.delete')));
       root.append(card(null, head, holder));
 
       const active = store.activeProject();
-      const list = projects.length === 0
-        ? emptyState('No projects yet', 'A project holds one service idea from skills to first outreach.')
-        : h('ul', { class: 'list' }, projects.map((p) => h('li', { class: 'list__item' },
-            h('div', null, h('strong', null, p.name), p.id === active?.id ? h('span', { class: 'tag' }, 'Active') : null, p.notes ? h('p', { class: 'muted' }, p.notes) : null),
-            h('div', { class: 'row' },
-              p.id === active?.id ? null : h('button', { class: 'btn', type: 'button', onClick: () => { store.switchProject(p.id); rerender(); } }, 'Open'),
-              h('button', { class: 'btn', type: 'button', onClick: () => { const f = projectForm({ initial: p, submitLabel: 'Save changes', onDone: (v, showErr) => {
-                const r = store.updateProject(p.id, v); if (!r.ok) return showErr(r.errors); notify('Project updated.', 'success'); rerender(); } });
-                pholder.replaceChildren(f); f.querySelector('input').focus(); } }, 'Edit'),
-              h('button', { class: 'btn btn--danger', type: 'button', onClick: async () => {
-                if (await confirmDialog({ title: 'Delete project?', message: `Permanently delete "${p.name}" and all its data? This cannot be undone.`, confirmLabel: 'Delete project', danger: true })) {
-                  store.deleteProject(p.id); notify('Project deleted.', 'success'); rerender(); } } }, 'Delete')))));
       const pholder = h('div');
-      root.append(card('Projects', list, pholder,
-        h('details', { class: 'add' }, h('summary', null, 'Add a project'),
-          projectForm({ submitLabel: 'Create project', onDone: (v, showErr) => {
-            const r = store.createProject(profile.id, v); if (!r.ok) return showErr(r.errors); notify('Project created.', 'success'); rerender(); } }))));
+      const list = projects.length === 0
+        ? emptyState(t('dash.noProjects'), t('dash.noProjectsText'))
+        : h('ul', { class: 'list' }, projects.map((p) => h('li', { class: 'list__item' },
+            h('div', null, h('strong', null, p.name), p.id === active?.id ? h('span', { class: 'tag' }, t('common.active')) : null, p.notes ? h('p', { class: 'muted' }, p.notes) : null),
+            h('div', { class: 'row' },
+              p.id === active?.id ? null : h('button', { class: 'btn', type: 'button', onClick: () => { store.switchProject(p.id); rerender(); } }, t('common.open')),
+              h('button', { class: 'btn', type: 'button', onClick: () => { const f = projectForm({ initial: p, submitLabel: t('dash.saveChanges'), onDone: (v, showErr) => {
+                const r = store.updateProject(p.id, v); if (!r.ok) return showErr(r.errors); notify(t('dash.projectUpdated'), 'success'); rerender(); } });
+                pholder.replaceChildren(f); f.querySelector('input').focus(); } }, t('common.edit')),
+              h('button', { class: 'btn btn--danger', type: 'button', onClick: async () => {
+                if (await confirmDialog({ title: t('dash.deleteProjectTitle'), message: t('dash.deleteProjectMsg', { name: p.name }), confirmLabel: t('dash.deleteProjectBtn'), danger: true })) {
+                  store.deleteProject(p.id); notify(t('dash.projectDeleted'), 'success'); rerender(); } } }, t('common.delete'))))));
+      root.append(card(t('dash.projects'), list, pholder,
+        h('details', { class: 'add' }, h('summary', null, t('dash.addProject')),
+          projectForm({ submitLabel: t('dash.createProject'), onDone: (v, showErr) => {
+            const r = store.createProject(profile.id, v); if (!r.ok) return showErr(r.errors); notify(t('dash.projectCreated'), 'success'); rerender(); } }))));
 
       if (active) {
-        root.append(card('Progress', h('ul', { class: 'list' }, modules.filter((m) => m.progress).map((m) => h('li', { class: 'list__item' },
-          h('a', { href: `#/${m.key}` }, m.label), h('span', { class: 'tag tag--muted' }, m.progress(active) ? 'Started' : 'Not started'))))));
+        root.append(card(t('dash.progress'), h('ul', { class: 'list' }, modules.filter((m) => m.progress).map((m) => h('li', { class: 'list__item' },
+          h('a', { href: `#/${m.key}` }, t('nav.' + m.key)), h('span', { class: 'tag tag--muted' }, m.progress(active) ? t('common.started') : t('common.notStarted')))))));
       }
       return root;
     },

@@ -2,8 +2,8 @@
 import { emptySnapshot } from './storage.js';
 import { validateProfile, validateProject } from './validation.js';
 
-let counter = 0;
-const uid = (p) => `${p}_${Date.now().toString(36)}${(counter++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+import { uid } from './id.js';
+const MODULE_KEYS = ['skills', 'opportunities', 'offer', 'pricing', 'portfolio', 'leads'];
 const now = () => new Date().toISOString();
 
 export function createStore(storage) {
@@ -46,7 +46,7 @@ export function createStore(storage) {
     },
     updateProfile(id, input) {
       const p = data.profiles.find((x) => x.id === id);
-      if (!p) return { ok: false, errors: { name: 'Profile not found.' } };
+      if (!p) return { ok: false, errors: { name: 'err.notFound' } };
       const v = validateProfile(input);
       if (!v.ok) return { ok: false, errors: v.errors };
       p.name = v.value.name; p.updatedAt = now();
@@ -70,7 +70,7 @@ export function createStore(storage) {
     },
 
     createProject(profileId, input) {
-      if (!data.profiles.some((p) => p.id === profileId)) return { ok: false, errors: { name: 'Create a profile first.' } };
+      if (!data.profiles.some((p) => p.id === profileId)) return { ok: false, errors: { name: 'err.needProfile' } };
       const v = validateProject(input);
       if (!v.ok) return { ok: false, errors: v.errors };
       const project = {
@@ -86,7 +86,7 @@ export function createStore(storage) {
     },
     updateProject(id, input) {
       const p = data.projects.find((x) => x.id === id);
-      if (!p) return { ok: false, errors: { name: 'Project not found.' } };
+      if (!p) return { ok: false, errors: { name: 'err.notFound' } };
       const v = validateProject(input);
       if (!v.ok) return { ok: false, errors: v.errors };
       p.name = v.value.name; p.notes = v.value.notes; p.updatedAt = now();
@@ -97,6 +97,14 @@ export function createStore(storage) {
       if (!data.projects.some((p) => p.id === id)) return { ok: false };
       data.projects = data.projects.filter((p) => p.id !== id);
       if (data.activeProjectId === id) data.activeProjectId = data.projects.find((p) => p.profileId === data.activeProfileId)?.id ?? null;
+      const r = persist();
+      return { ok: r.ok, saveError: r.error };
+    },
+    // Replace one module payload of a project (skills, opportunities, ...).
+    setModule(projectId, key, value) {
+      const p = data.projects.find((x) => x.id === projectId);
+      if (!p || !MODULE_KEYS.includes(key)) return { ok: false };
+      p[key] = value; p.updatedAt = now();
       const r = persist();
       return { ok: r.ok, saveError: r.error };
     },

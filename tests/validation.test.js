@@ -12,7 +12,7 @@ describe('validation', () => {
     expect(validateProject({ name: 'A' }).ok).toBe(true);
   });
   it('validates numbers with bounds', () => {
-    expect(validateNumber('', { label: 'Hours' }).ok).toBe(false);
+    expect(validateNumber('').ok).toBe(false);
     expect(validateNumber('abc').ok).toBe(false);
     expect(validateNumber(-1, { min: 0 }).ok).toBe(false);
     expect(validateNumber('5', { min: 0, max: 10 })).toEqual({ ok: true, value: 5 });

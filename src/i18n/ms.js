@@ -176,4 +176,11 @@ export default {
   'scanner.summary.work': 'Butiran kerja', 'scanner.summary.needMore': 'Skill dalam sekurang-kurangnya 3 kategori diperlukan untuk carta radar. Purata setiap kategori ditunjukkan di bawah.',
   'scanner.summary.incomplete': 'Lengkapkan langkah 1 hingga 3 untuk melihat ringkasan anda.', 'scanner.summary.radarLabel': 'Carta radar kekuatan skill mengikut kategori, berdasarkan penilaian sendiri, skala 1 hingga 5',
   'scanner.summary.goIdeas': 'Lihat idea servis', 'scanner.summary.editStep': 'Ubah', 'scanner.summary.hours': '{h} jam seminggu', 'scanner.summary.capital': 'Modal RM{c}', 'scanner.summary.equipment': 'Peralatan: {e}', 'scanner.summary.noEquipment': 'Tiada peralatan disenaraikan',
+  'match.fitLabel.high': 'Padanan tinggi', 'match.fitLabel.medium': 'Padanan sederhana', 'match.fitLabel.low': 'Padanan rendah', 'match.meterLabel': 'Skor padanan {score} daripada 100',
+  'match.topReasons': 'Sebab utama', 'match.moreDetail': 'Butiran & cara skor dikira', 'match.formula': 'Cara skor dikira',
+  'match.formulaNote': 'Skor ialah jumlah lima bahagian di bawah (maksimum 100) dan dikira daripada maklumat anda sahaja. Ia bukan ramalan permintaan atau pendapatan.',
+  'match.part.skill': 'Skill sepadan', 'match.part.hours': 'Masa lapang', 'match.part.mode': 'Cara kerja', 'match.part.equipment': 'Peralatan', 'match.part.capital': 'Modal',
+  'match.goOffer': 'Teruskan ke Offer Builder', 'match.compareIntro': 'Idea disusun daripada padanan tertinggi. Semua skor guna formula yang sama, jadi anda boleh membandingkannya.',
+  'tracker.viewLabel': 'Paparan', 'tracker.viewBoard': 'Pipeline', 'tracker.viewList': 'Senarai', 'tracker.colEmpty': 'Tiada lead', 'tracker.boardHint': 'Tukar status melalui menu pada setiap kad. Tiada seret-dan-lepas, supaya boleh digunakan dengan papan kekunci dan skrin sentuh.',
+  'tracker.boardLabel': 'Pipeline lead (boleh ditatal ke tepi)', 'tracker.moveTo': 'Pindah {name} ke status', 'tracker.addIn': 'Tambah lead',
 };

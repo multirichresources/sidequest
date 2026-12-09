@@ -1,6 +1,6 @@
 # Design system — dark/premium (Sprint 6, prototype)
 
-Status: **prototype for owner review** (Dashboard + Skill Scanner are redesigned and live on real data; other modules inherit the tokens but are not individually redesigned yet). Nothing here is merged or deployed until the owner approves.
+Status: **rollout in progress** — owner approved the direction and logo (Issue #17). Redesigned so far: Dashboard, Skill Scanner (live), and in review: Opportunity Matcher, Client Tracker. Other modules inherit the tokens and are not yet individually redesigned.
 
 Direction (owner brief, Issue #17): premium modern SaaS, dark charcoal layers, restrained **violet** accent taken from the approved logo, **gold** only for the single next-step highlight, product-first (a skill-to-customer workbench — not a chat UI, no AI sparkles/glow, no invented metrics).
 
@@ -23,3 +23,7 @@ One gold button per screen; violet only for actions/selection; gradients only in
 
 ## Copy
 Malay, short and natural; module/menu names are the spec's English names; statuses are the spec's English names. Checked by `tests/i18n.test.js` and the e2e navigation flow.
+
+## Rollout batch 1 (in review)
+- **Opportunity Matcher**: ideas are comparable cards in a responsive grid — title, fit meter (score out of 100), the two main reasons, the always-visible "demand unverified" label, and a details section with the **score formula** (five parts: skills 50, free time 15, work mode 10, equipment 15, capital 10 — shown as points/max and summing to the score), all reasons, assumptions, typical tasks/customers. Choosing an idea reveals the single gold CTA into the Offer Builder, which pre-fills the service name. Custom ideas stay as cards without a fit score (none is invented).
+- **Client Tracker**: visual **pipeline board** with one column per official status (New Lead … Lost), counts, overdue marking and lead cards (next action, notes). Status changes use the menu on each card — no drag-and-drop — so the board works with keyboard and touch; the scrollable board is focusable and labelled. A List view with status filters is kept.

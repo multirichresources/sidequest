@@ -36,10 +36,16 @@ export default async function (t) {
   ok('overdue flagged', await p.locator('.tag--warn:has-text("Tindakan lewat")').count() === 1);
   await p.click('button:has-text("Tambah lead")'); await p.fill('.subform input[name=name]', 'Puan Siti'); await p.selectOption('.subform select[name=status]', 'interested'); await p.click('.subform button[type=submit]'); await p.waitForSelector('li:has-text("Puan Siti")');
   await p.locator('li:has-text("Kedai Ali") select').selectOption('won'); await p.waitForTimeout(300);
-  const order = await p.locator('li.list__item strong').allInnerTexts(); ok('closed lead sorted last', order[order.length - 1] === 'Kedai Ali');
+  // ---- pipeline board (default view) ----
+  ok('board shows one column per official status (7), in order', JSON.stringify(await p.locator('.col .col__head span').allInnerTexts()) === JSON.stringify(['New Lead', 'Contacted', 'Replied', 'Interested', 'Negotiation', 'Won', 'Lost']));
+  ok('moving a lead to Won puts its card in the Won column and updates counts', await p.locator('.col:has(h2:has-text("Won")) li:has-text("Kedai Ali")').count() === 1 && (await p.locator('.col:has(h2:has-text("Interested")) .col__count').innerText()) === '1');
+  ok('empty columns say so', await p.locator('.col:has(h2:has-text("Lost")) .col__empty').count() === 1);
+  ok('the scrollable board is keyboard-focusable and labelled', await p.locator('.board[tabindex="0"][role=region][aria-label]').count() === 1);
+  await p.click('button.chip:has-text("Senarai")');
+  const order = await p.locator('li.list__item strong').allInnerTexts(); ok('list view: closed lead sorted last', order[order.length - 1] === 'Kedai Ali');
   ok('no overdue flag once won', await p.locator('.tag--warn').count() === 0);
   ok('all 7 statuses available', await p.locator('li:has-text("Puan Siti") select option').count() === 7);
-  await p.click('button.chip:has-text("Won")'); ok('filter by status', await p.locator('li.list__item').count() === 1 && await p.locator('button.chip[aria-pressed=true]').innerText() === 'Won (1)');
+  await p.click('button.chip:has-text("Won")'); ok('filter by status', await p.locator('li.list__item').count() === 1 && await p.locator('[aria-label="Tapis ikut status"] button.chip[aria-pressed=true]').innerText() === 'Won (1)');
   await p.click('button.chip:has-text("Negotiation")'); ok('empty filter message', await p.locator('text=Tiada lead dengan status ini').count() === 1);
   await p.click('button.chip:has-text("Semua")');
   await p.locator('li:has-text("Puan Siti") button:has-text("Edit")').click(); await p.selectOption('.subform select[name=status]', 'negotiation'); await p.fill('.subform textarea[name=notes]', 'nota rundingan'); await p.click('.subform button[type=submit]'); await p.waitForSelector('text=nota rundingan');

@@ -74,6 +74,17 @@ export default async function (t) {
   await p.reload(); await p.waitForSelector('h2:has-text("Idea sendiri saya")'); ok('persists after reload', true);
   await p.screenshot({ path: t.tmp + '/s2-mobile.png', fullPage: true });
   // dashboard progress + delete skill confirm
+  // ---- comparable cards: meter, transparent formula, CTA into the Offer Builder ----
+  await p.goto('./#/opportunities'); await p.waitForSelector('.match-card');
+  const engineCards = p.locator('.match-card:has(.fit)'); const nCards = await engineCards.count();
+  ok('every generated card has a fit meter with an accessible label', nCards >= 1 && await p.locator('.meter[role=img][aria-label*="daripada 100"]').count() === nCards);
+  const sums = await engineCards.evaluateAll((cards) => cards.map((c) => ({ score: Number(c.querySelector('.fit__score b').textContent), parts: [...c.querySelectorAll('.acc__body .bars li b')].map((b) => b.textContent.split('/').map(Number)) })));
+  ok('formula: 5 parts per card, each within its max, and they add up to the shown score (±rounding)', sums.every((c) => c.parts.length === 5 && c.parts.every(([pts, max]) => pts >= 0 && pts <= max) && Math.abs(c.parts.reduce((a, [pts]) => a + pts, 0) - c.score) <= 1));
+  ok('the "demand unverified" label is visible on every card', await p.locator('.match-card .unverified:visible').count() === await p.locator('.match-card').count());
+  await engineCards.first().locator('button:has-text("Pilih idea ini")').click();
+  const cta = p.locator('.match-card.is-chosen a.btn--accent:has-text("Teruskan ke Offer Builder")'); ok('choosing an idea reveals the gold CTA (only one gold button on the page)', await cta.count() === 1 && await p.locator('main .btn--accent').count() === 1);
+  const chosenTitle = await p.locator('.match-card.is-chosen h2').innerText(); await cta.click(); await p.waitForSelector('h1:has-text("Offer Builder")');
+  ok('the CTA opens the Offer Builder with the service name pre-filled', (await p.inputValue('input[name=serviceName]')) === chosenTitle);
   await p.goto('./#/skills'); await p.click('.wizard button:has-text("1.")'); await p.locator('li:has-text("Excel") button:has-text("Padam")').click(); await p.keyboard.press('Escape'); ok('cancel delete keeps the skill', await p.locator('li:has-text("Excel")').count() === 1);
   await p.goto('./#/dashboard'); ok('dashboard journey shows ≥2 steps done', await p.locator('.timeline .done').count() >= 2);
   // keyboard: tab reaches skip link first

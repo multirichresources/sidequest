@@ -20,7 +20,7 @@ export const suggestionTitle = (s) => (s.source === 'engine' && !s.edited && svc
 export function toSuggestions(results) {
   return results.map((r) => ({
     id: uid('opp'), source: 'engine', serviceId: r.serviceId, title: svc(r.serviceId).name, description: '',
-    reasons: r.reasons, assumptions: r.assumptions, confidence: r.confidence, score: r.score, notes: '', edited: false, selected: false,
+    reasons: r.reasons, assumptions: r.assumptions, confidence: r.confidence, score: r.score, breakdown: r.breakdown, notes: '', edited: false, selected: false,
   }));
 }
 
@@ -64,34 +64,44 @@ export function opportunityMatcherModule({ store }) {
       }
       const update = (id, patch, msg) => save({ ...opps, suggestions: opps.suggestions.map((s) => (s.id === id ? { ...s, ...patch } : s)) }, msg);
 
-      opps.suggestions.forEach((s) => root.append(suggestionCard(s)));
+      if (opps.suggestions.length > 1) root.append(h('p', { class: 'muted' }, t('match.compareIntro')));
+      root.append(h('div', { class: 'cards-grid' }, opps.suggestions.map((s) => suggestionCard(s))));
       function suggestionCard(s) {
         const def = s.serviceId ? svc(s.serviceId) : null;
-        const body = h('div', { class: 'suggestion' });
         const editHolder = h('div');
-        body.append(h('div', { class: 'suggestion__head' }, h('h2', null, suggestionTitle(s)),
+        const el = h('article', { class: `match-card suggestion${s.selected ? ' is-chosen' : ''}`, 'aria-label': suggestionTitle(s) });
+        el.append(h('div', { class: 'suggestion__head' }, h('h2', null, suggestionTitle(s)),
           s.selected ? h('span', { class: 'tag' }, icon('check', 12), t('match.chosen')) : null,
           s.source === 'custom' ? h('span', { class: 'tag tag--accent' }, t('match.custom')) : null, s.edited ? h('span', { class: 'tag tag--muted' }, t('match.edited')) : null));
-        if (s.description) body.append(h('p', null, s.description));
-        // The "demand not verified" label is always visible (product rule); the long explanation sits in the details.
-        body.append(h('p', { class: 'unverified' }, icon('alert', 16), t('match.unverified')));
-        if (s.source === 'engine') body.append(h('p', { class: 'muted score' }, t('match.confidence', { level: t('match.conf.' + s.confidence), score: s.score })));
+        if (s.description) el.append(h('p', null, s.description));
+        // Fit meter: only for generated ideas, and the score always comes from the documented formula (see details).
+        if (s.source === 'engine' && s.score != null) {
+          el.append(h('div', { class: 'fit' }, h('div', { class: 'fit__top' }, h('span', { class: `fit__label fit--${s.confidence}` }, t('match.fitLabel.' + s.confidence)), h('span', { class: 'fit__score' }, h('b', null, String(s.score)), '/100')),
+            h('div', { class: 'meter', role: 'img', 'aria-label': t('match.meterLabel', { score: s.score }) }, h('span', { style: `width:${Math.max(0, Math.min(100, s.score))}%` }))));
+        }
+        // Required label stays visible on every card (product rule); the long explanation sits in the details.
+        el.append(h('p', { class: 'unverified' }, icon('alert', 16), t('match.unverified')));
+        if (s.source === 'engine') el.append(h('h3', null, t('match.topReasons')), h('ul', { class: 'top-reasons' }, s.reasons.slice(0, 2).map((r) => h('li', null, t(r.key, r.params)))));
         const more = [];
         if (s.source === 'engine') {
+          if (s.breakdown) more.push(h('h3', null, t('match.formula')), h('p', { class: 'muted' }, t('match.formulaNote')),
+            h('ul', { class: 'bars' }, Object.entries(s.breakdown).map(([k, v]) => h('li', null, h('span', null, t('match.part.' + k)), h('b', null, `${v.points}/${v.max}`), h('span', { class: 'bar' }, h('span', { style: `width:${(v.points / v.max) * 100}%` }))))));
           more.push(h('h3', null, t('match.why')), h('ul', null, s.reasons.map((r) => h('li', null, t(r.key, r.params)))),
             h('h3', null, t('match.assumptions')), h('ul', null, s.assumptions.map((a) => h('li', null, t('assume.' + a)))));
           if (def) more.push(h('h3', null, t('match.tasks')), h('ul', null, def.tasks.map((x) => h('li', null, x))), h('h3', null, t('match.customers')), h('p', null, def.customers.join(', ')));
         }
         more.push(banner(t('match.validation'), 'info'));
-        body.append(accordion(t('common.details'), more));
-        if (s.notes) body.append(h('p', null, h('strong', null, t('match.myNotes') + ': '), s.notes));
-        body.append(editHolder, h('div', { class: 'row' },
-          h('button', { class: s.selected ? 'btn' : 'btn btn--primary', type: 'button', onClick: () => save({ ...opps, suggestions: opps.suggestions.map((x) => ({ ...x, selected: x.id === s.id && !s.selected })) }) }, s.selected ? t('match.unchoose') : t('match.choose')),
+        el.append(accordion(t('match.moreDetail'), more));
+        if (s.notes) el.append(h('p', null, h('strong', null, t('match.myNotes') + ': '), s.notes));
+        const choose = () => save({ ...opps, suggestions: opps.suggestions.map((x) => ({ ...x, selected: x.id === s.id && !s.selected })) });
+        el.append(editHolder, h('div', { class: 'row match-card__actions' },
+          s.selected ? h('a', { class: 'btn btn--accent', href: '#/offer' }, t('match.goOffer'), icon('chevronRight', 18)) : null,
+          h('button', { class: s.selected ? 'btn' : 'btn btn--primary', type: 'button', onClick: choose }, s.selected ? t('match.unchoose') : t('match.choose')),
           h('button', { class: 'btn', type: 'button', onClick: () => editHolder.replaceChildren(editForm(s)) }, t('common.edit')),
           h('button', { class: 'btn btn--danger', type: 'button', onClick: async () => {
             if (await confirmDialog({ title: t('match.removeConfirmTitle'), message: t('match.removeConfirmMsg', { title: s.title }), confirmLabel: t('match.removeIdea'), danger: true }))
               save({ ...opps, suggestions: opps.suggestions.filter((x) => x.id !== s.id) }, 'match.removed'); } }, t('match.removeIdea'))));
-        return card(null, body);
+        return el;
       }
 
       function editForm(s) {

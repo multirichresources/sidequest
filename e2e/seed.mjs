@@ -1,0 +1,13 @@
+// A rich, valid snapshot so every page renders real content in a11y/layout checks.
+export const RICH = { schemaVersion: 1, activeProfileId: 'pf', activeProjectId: 'pj', lastBackupAt: null, profiles: [{ id: 'pf', name: 'Aisyah' }], projects: [{ id: 'pj', profileId: 'pf', name: 'Ujian', notes: 'nota',
+  skills: { skills: [{ id: 's1', name: 'Excel', categoryId: 'administrative', customCategory: '', proficiency: 4, experienceYears: 3, evidenceStatus: 'self-reported', evidenceNote: '' }, { id: 's2', name: 'Tuisyen matematik', categoryId: 'custom', customCategory: 'Mengajar', proficiency: 3, experienceYears: 1, evidenceStatus: 'evidence-provided', evidenceNote: 'rujukan' }], equipment: ['komputer'], hoursPerWeek: 8, workMode: 'online', startingCapital: 0 },
+  opportunities: { generatedAt: 'x', insufficient: false, missing: [], suggestions: [{ id: 'o1', source: 'engine', serviceId: 'spreadsheet-reports', title: 'Penyediaan hamparan & laporan', description: '', reasons: [{ key: 'reason.skill', params: { skill: 'Excel', level: 4 } }], assumptions: ['demandUnverified'], confidence: 'high', score: 90, notes: '', edited: false, selected: true }] },
+  offer: { serviceName: 'Hamparan', customer: 'peniaga kecil', problem: 'Rekod bersepah', scope: 'Susun data', deliverables: ['Fail Excel'], turnaround: '3 hari', exclusions: [], requirements: [], description: 'Penerangan', updatedAt: 'x' },
+  pricing: { hoursPerJob: 2, hourlyRate: 30, jobsPerMonth: 10, targetMarginPct: 20, chosenPrice: 4, expenses: [{ id: 'e1', name: 'Canva', amount: 50, kind: 'monthly' }] },
+  portfolio: { displayName: 'Aisyah', headline: 'Penyedia hamparan', summary: '', contact: '', skillIds: ['s1'], includeOffer: true, sample: { title: 'Kedai rekaan', brief: 'Senario', approach: '' }, realWork: [{ id: 'r1', title: 'Kerja A', description: 'Butiran', consent: true }], updatedAt: 'x' },
+  outreach: null, leads: [{ id: 'l1', name: 'Ali', contact: '', channel: 'WhatsApp', status: 'contacted', notes: 'nota', nextAction: 'Hantar', nextActionDate: '2020-01-01', createdAt: 'x', updatedAt: 'x', closedAt: null, history: [] }] }] };
+export const PAGES = ['dashboard', 'skills', 'opportunities', 'offer', 'pricing', 'portfolio', 'finder', 'tracker', 'data'];
+
+// Same data with long unbroken strings in every user-visible text field.
+const L = (n) => n + 'x'.repeat(70);
+export const LONG = JSON.parse(JSON.stringify(RICH, (k, v) => (typeof v === 'string' && ['name', 'notes', 'contact', 'channel', 'nextAction', 'title', 'headline', 'summary', 'serviceName', 'customer', 'problem', 'scope', 'turnaround', 'description', 'displayName', 'brief'].includes(k) ? L(v.slice(0, 3)) : v)));

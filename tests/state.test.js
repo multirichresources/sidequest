@@ -53,7 +53,7 @@ describe('profile & project model', () => {
   it('surfaces a load error for corrupted data and starts empty', () => {
     const b = memoryBackend({ 'sidequest:v1': '{bad' });
     const s = createStore(createStorage(b)); s.init();
-    expect(s.getLoadError().message).toMatch(/could not be read/);
+    expect(s.getLoadError().code).toBe('unreadable');
     expect(s.get().profiles).toEqual([]);
   });
   it('reports (not hides) a save failure', () => {

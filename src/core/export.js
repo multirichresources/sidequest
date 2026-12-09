@@ -1,6 +1,7 @@
 // Backup export/import (JSON). Import validates fully before anything is replaced.
 import { validateSnapshot } from './validation.js';
 import { migrate } from './storage.js';
+import { sanitizeProject } from './sanitize.js';
 
 export function serializeBackup(data) {
   return JSON.stringify({ app: 'sidequest', exportedAt: new Date().toISOString(), data }, null, 2);
@@ -8,13 +9,14 @@ export function serializeBackup(data) {
 
 export function parseBackup(text) {
   let parsed;
-  try { parsed = JSON.parse(text); } catch { return { ok: false, error: 'File is not valid JSON.' }; }
-  if (!parsed || parsed.app !== 'sidequest' || !parsed.data) return { ok: false, error: 'This is not a SIDEQUEST backup file.' };
+  try { parsed = JSON.parse(text); } catch { return { ok: false, error: 'File is not valid JSON.', code: 'notJson' }; }
+  if (!parsed || parsed.app !== 'sidequest' || !parsed.data) return { ok: false, error: 'This is not a SIDEQUEST backup file.', code: 'notSidequest' };
   let data;
-  try { data = migrate(parsed.data); } catch (e) { return { ok: false, error: e.message }; }
+  try { data = migrate(parsed.data); } catch (e) { return { ok: false, error: e.message, code: /newer/i.test(e.message) ? 'newerSchema' : 'invalidStructure' }; }
   const v = validateSnapshot(data);
-  if (!v.ok) return { ok: false, error: v.errors[0] };
-  return { ok: true, data: normalizeSnapshot(data, parsed.exportedAt) };
+  if (!v.ok) return { ok: false, error: v.errors[0], code: 'invalidStructure' };
+  const n = normalizeSnapshot(data, parsed.exportedAt);
+  return { ok: true, data: n.data, dropped: n.dropped };
 }
 
 export function downloadBackup(data, doc = document) {
@@ -27,14 +29,16 @@ export function downloadBackup(data, doc = document) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// Make an imported snapshot safe to use: valid active pointers, sane defaults, only known fields.
+// Make an imported/loaded snapshot safe to use: valid active pointers, repaired payloads, only known fields.
+// Returns the snapshot plus how many malformed items were dropped.
 export function normalizeSnapshot(d, exportedAt = null) {
   const profiles = d.profiles.map((p) => ({ id: p.id, name: p.name, createdAt: p.createdAt ?? null, updatedAt: p.updatedAt ?? null }));
-  const projects = d.projects.map((p) => ({ ...p, notes: p.notes ?? '', leads: Array.isArray(p.leads) ? p.leads : [] }));
+  let dropped = 0;
+  const projects = d.projects.map((p) => { const r = sanitizeProject(p); dropped += r.dropped; return r.value; });
   const activeProfileId = profiles.some((p) => p.id === d.activeProfileId) ? d.activeProfileId : profiles[0]?.id ?? null;
   const activeProject = projects.find((p) => p.id === d.activeProjectId && p.profileId === activeProfileId)
     ?? projects.find((p) => p.profileId === activeProfileId);
-  return { schemaVersion: d.schemaVersion, activeProfileId, activeProjectId: activeProject?.id ?? null, lastBackupAt: exportedAt ?? d.lastBackupAt ?? null, profiles, projects };
+  return { data: { schemaVersion: d.schemaVersion, activeProfileId, activeProjectId: activeProject?.id ?? null, lastBackupAt: exportedAt ?? d.lastBackupAt ?? null, profiles, projects }, dropped };
 }
 
 export function summarizeSnapshot(d) {

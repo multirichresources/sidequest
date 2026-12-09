@@ -24,18 +24,24 @@ export function dashboardModule({ store, modules }) {
   return {
     render(rerender) {
       const data = store.get();
+      // Validation errors → show on the form; save failures → say so honestly (never "success"); then redraw.
+      const finish = (r, msgKey, onInvalid) => {
+        if (r.errors) return onInvalid?.(r.errors);
+        if (!r.ok) notify(t('common.saveFailed'), 'error'); else notify(t(msgKey), 'success');
+        rerender();
+      };
       const root = h('div', null, h('h1', null, t('dash.title')));
       const loadErr = store.getLoadError();
-      if (loadErr) root.append(banner(`${loadErr.message} ${t('dash.loadError')}`, 'error'));
+      if (loadErr) root.append(banner(`${t('storage.err.' + (loadErr.code || 'unreadable'))} ${t('dash.loadError')}`, 'error'));
+      if (!store.isPersistent()) root.append(banner(t('storage.volatile'), 'error'));
+      if (store.getRepaired() > 0) root.append(banner(t('storage.repaired', { n: store.getRepaired() }), 'info'));
       root.append(banner(t('dash.warn'), 'info'));
 
       const profile = store.activeProfile();
       if (!profile) {
         root.append(card(t('dash.welcome'), emptyState(t('dash.createProfileTitle'), t('dash.createProfileText'),
           profileForm({ submitLabel: t('dash.createProfile'), onDone: (value, showErr) => {
-            const r = store.createProfile({ name: value });
-            if (!r.ok) return showErr(r.errors.name);
-            notify(t('dash.profileCreated'), 'success'); rerender(); } }))));
+            finish(store.createProfile({ name: value }), 'dash.profileCreated', (e) => showErr(e.name)); } }))));
         return root;
       }
 
@@ -46,12 +52,12 @@ export function dashboardModule({ store, modules }) {
         data.profiles.length > 1 ? h('select', { 'aria-label': t('dash.switchProfile'), onChange: (e) => { store.switchProfile(e.target.value); rerender(); } },
           data.profiles.map((p) => h('option', { value: p.id, selected: p.id === profile.id }, p.name))) : null,
         h('button', { class: 'btn', type: 'button', onClick: () => openForm(profileForm({ initial: profile, submitLabel: t('dash.saveName'), onDone: (v, showErr) => {
-          const r = store.updateProfile(profile.id, { name: v }); if (!r.ok) return showErr(r.errors.name); notify(t('dash.profileRenamed'), 'success'); rerender(); } })) }, t('common.rename')),
+          finish(store.updateProfile(profile.id, { name: v }), 'dash.profileRenamed', (e) => showErr(e.name)); } })) }, t('common.rename')),
         h('button', { class: 'btn', type: 'button', onClick: () => openForm(profileForm({ submitLabel: t('dash.addProfile'), onDone: (v, showErr) => {
-          const r = store.createProfile({ name: v }); if (!r.ok) return showErr(r.errors.name); notify(t('dash.profileCreated'), 'success'); rerender(); } })) }, t('dash.newProfile')),
+          finish(store.createProfile({ name: v }), 'dash.profileCreated', (e) => showErr(e.name)); } })) }, t('dash.newProfile')),
         h('button', { class: 'btn btn--danger', type: 'button', onClick: async () => {
           if (await confirmDialog({ title: t('dash.deleteProfileTitle'), message: t('dash.deleteProfileMsg', { name: profile.name, n: projects.length }), confirmLabel: t('dash.deleteProfileBtn'), danger: true })) {
-            store.deleteProfile(profile.id); notify(t('dash.profileDeleted'), 'success'); rerender(); } } }, t('common.delete')));
+            finish(store.deleteProfile(profile.id), 'dash.profileDeleted'); } } }, t('common.delete')));
       root.append(card(null, head, holder));
 
       const active = store.activeProject();
@@ -63,15 +69,15 @@ export function dashboardModule({ store, modules }) {
             h('div', { class: 'row' },
               p.id === active?.id ? null : h('button', { class: 'btn', type: 'button', onClick: () => { store.switchProject(p.id); rerender(); } }, t('common.open')),
               h('button', { class: 'btn', type: 'button', onClick: () => { const f = projectForm({ initial: p, submitLabel: t('dash.saveChanges'), onDone: (v, showErr) => {
-                const r = store.updateProject(p.id, v); if (!r.ok) return showErr(r.errors); notify(t('dash.projectUpdated'), 'success'); rerender(); } });
+                finish(store.updateProject(p.id, v), 'dash.projectUpdated', showErr); } });
                 pholder.replaceChildren(f); f.querySelector('input').focus(); } }, t('common.edit')),
               h('button', { class: 'btn btn--danger', type: 'button', onClick: async () => {
                 if (await confirmDialog({ title: t('dash.deleteProjectTitle'), message: t('dash.deleteProjectMsg', { name: p.name }), confirmLabel: t('dash.deleteProjectBtn'), danger: true })) {
-                  store.deleteProject(p.id); notify(t('dash.projectDeleted'), 'success'); rerender(); } } }, t('common.delete'))))));
+                  finish(store.deleteProject(p.id), 'dash.projectDeleted'); } } }, t('common.delete'))))));
       root.append(card(t('dash.projects'), list, pholder,
         h('details', { class: 'add' }, h('summary', null, t('dash.addProject')),
           projectForm({ submitLabel: t('dash.createProject'), onDone: (v, showErr) => {
-            const r = store.createProject(profile.id, v); if (!r.ok) return showErr(r.errors); notify(t('dash.projectCreated'), 'success'); rerender(); } }))));
+            finish(store.createProject(profile.id, v), 'dash.projectCreated', showErr); } }))));
 
       if (active) {
         root.append(card(t('dash.progress'), h('ul', { class: 'list' }, modules.filter((m) => m.progress).map((m) => h('li', { class: 'list__item' },

@@ -8,7 +8,7 @@ export const noProjectCard = () => card(null, emptyState(t('dash.needProject'), 
 // Persist a module payload and report success/failure to the user.
 export function saveModule(store, project, key, value, { rerender, msgKey } = {}) {
   const r = store.setModule(project.id, key, value);
-  if (!r.ok) { notify(r.saveError || t('common.saveFailed'), 'error'); return false; }
+  if (!r.ok) { notify(t('common.saveFailed'), 'error'); return false; }
   if (msgKey) notify(t(msgKey), 'success');
   rerender?.();
   return true;

@@ -111,4 +111,12 @@ export default {
   'data.import': 'Import sandaran', 'data.importHint': 'Memilih fail akan MENGGANTI semua data semasa selepas anda mengesahkan.', 'data.importFile': 'Fail sandaran (.json)', 'data.importTitle': 'Ganti data semasa?', 'data.importMsg': 'Fail mengandungi {profiles} profil, {projects} projek dan {leads} prospek. Semua data semasa akan diganti. Eksport sandaran dahulu jika perlu.', 'data.importBtn': 'Ganti dengan sandaran', 'data.imported': 'Data diimport.', 'data.importFail': 'Import gagal: {reason}', 'data.tooBig': 'Fail terlalu besar (had 5 MB).', 'data.noFile': 'Pilih fail dahulu.',
   'data.reset': 'Padam semua data', 'data.resetText': 'Memadam semua profil, projek dan prospek dalam pelayar ini secara kekal. Eksport sandaran dahulu.', 'data.resetTitle': 'Padam SEMUA data?', 'data.resetMsg': 'Semua profil, projek dan prospek akan dipadam secara kekal. Tindakan ini tidak boleh dibatalkan.', 'data.resetWord': 'PADAM', 'data.resetBtn': 'Padam semua', 'data.resetDone': 'Semua data dipadam.',
   'data.corrupt': 'Data tersimpan tidak dapat dibaca. Anda boleh memuat turun data mentah untuk dibaiki atau disimpan sebelum memulakan semula.', 'data.downloadRaw': 'Muat turun data mentah',
+  'storage.volatile': 'Penyimpanan pelayar tidak tersedia (mungkin mod peribadi atau disekat). Data anda hanya ada dalam tab ini dan akan hilang apabila ia ditutup. Eksport sandaran di halaman Data sebelum menutup.',
+  'storage.repaired': '{n} item dalam data tersimpan tidak sah dan diabaikan supaya aplikasi dapat dibuka.',
+  'storage.changedElsewhere': 'Data diubah di tab lain; paparan dimuat semula untuk mengelakkan data tertimpa.',
+  'error.title': 'Halaman ini tidak dapat dipaparkan', 'error.text': 'Data tersimpan mungkin rosak. Anda boleh mengeksport sandaran atau memadam data di halaman Data, kemudian cuba lagi.', 'error.goData': 'Pergi ke halaman Data', 'error.goDashboard': 'Ke Papan Pemuka',
+  'data.importDropped': ' {n} item tidak sah dalam fail akan diabaikan.',
+  'page.suffix': 'SIDEQUEST',
+  'storage.err.unavailable': 'Penyimpanan pelayar tidak dapat dicapai.', 'storage.err.corrupted': 'Data tersimpan rosak atau tidak lengkap.', 'storage.err.unreadable': 'Data tersimpan tidak dapat dibaca.',
+  'data.err.notJson': 'fail bukan JSON yang sah', 'data.err.notSidequest': 'ini bukan fail sandaran SIDEQUEST', 'data.err.newerSchema': 'fail dibuat oleh versi SIDEQUEST yang lebih baharu', 'data.err.invalidStructure': 'struktur data tidak sah',
 };

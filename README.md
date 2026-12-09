@@ -1,32 +1,62 @@
 # SIDEQUEST
 
-**From Existing Skills to Your First Paying Customer.** A mobile-first, local-only web toolkit that helps salaried workers turn existing skills into a defined service offer and run a structured first-customer outreach test (initial market: Malaysia).
+**Daripada Kemahiran Sedia Ada kepada Pelanggan Pertama Anda** (*From Existing Skills to Your First Paying Customer*).
 
-SIDEQUEST is a workflow. It does **not** promise customers, sales or any income.
+A mobile-first, local-only web toolkit that helps salaried workers turn skills they already have into a defined service offer and run a structured first-customer outreach test. Initial market: Malaysia. UI language: Bahasa Melayu.
 
-> Status: **Sprint 4 (Customer workflow)** — all nine MVP modules are implemented: Dashboard, Skill Scanner, Opportunity Matcher, Offer Builder, Pricing Calculator, Portfolio Builder, Client Finder (+ copy-paste AI prompts), Client Tracker and Data management (export/import/reset). Sprint 5 = QA, accessibility and release preparation. Specification and progress: Issue #1.
-> UI language: Bahasa Melayu (texts in `src/i18n/ms.js`; add `en.js` for English later).
+SIDEQUEST is a **workflow**. It does not promise customers, sales or any income, it invents no market demand or prices, and every estimate shows its formula and depends on the user's own inputs.
+
+> Status: all nine MVP modules are implemented (Sprints 1–5). Awaiting owner review; **not deployed**. See `docs/HANDOFF.md`. Specification and decisions: Issue #1.
+
+## Modules
+Dashboard (profiles & projects) · Skill Scanner · Opportunity Matcher (rules-based, explainable) · Offer Builder · Pricing Calculator · Portfolio Builder (printable HTML / text) · Client Finder (ethical guidance, editable templates, copy-paste AI prompts) · Client Tracker (7 statuses) · Data (export / import / reset).
 
 ## Setup
-Requires Node.js 20+.
+Requires Node.js 20+ (`.nvmrc` pins 22).
 ```bash
 npm install
-npm run dev      # http://localhost:5173
-npm test         # Vitest (jsdom)
-npm run build    # outputs dist/
-npm run preview  # serve dist/ locally
+npm run dev       # http://localhost:5173
+npm test          # unit/integration tests (Vitest + jsdom)
+npm run build     # production build → dist/
+npm run preview   # serve dist/ locally
+npm run verify    # npm test && npm run build
+npm run e2e       # build + browser tests (see below)
+```
+
+### Browser tests (`npm run e2e`)
+Real-browser checks: user flows for every module, axe-core accessibility (WCAG 2.x A/AA + best practices) on all pages at 320/390/1200px, keyboard/focus/dialog behaviour, touch targets, 200% text, long-text wrapping, failure modes (blocked/full storage, malformed data, second tab, oversized import) and a GitHub-Pages-style `/sidequest/` sub-path run.
+Playwright is intentionally **not** in `package.json` (large browser download). Provide it once:
+```bash
+npm i -D playwright && npx playwright install chromium   # or make a global install visible via NODE_PATH
+npm run e2e                 # all flows
+node e2e/run.mjs a11y       # one flow (after `npm run build`)
 ```
 
 ## Data & privacy
-All data stays in your browser (`localStorage`, key `sidequest:v1`). No backend, accounts, analytics or API keys. Clearing browser data deletes it, so use **Data → Export backup (JSON)** regularly. Import replaces all current data only after full validation and confirmation; reset requires typing `PADAM`. If saved data is unreadable it is never overwritten on load and the raw text can be downloaded.
-
-SIDEQUEST never sends messages, scrapes anything or calls an AI service. Outreach templates and AI prompts are copy-paste only.
+All data stays in the browser (`localStorage`, key `sidequest:v1`). No backend, accounts, analytics, tracking or API keys. SIDEQUEST never sends messages, scrapes anything or calls an AI service; outreach templates and AI prompts are copy-paste only.
+- Clearing browser data deletes everything → use **Data → Export backup (JSON)** regularly. A reminder shows the last backup date.
+- Import validates and repairs the file, shows what it contains and replaces current data only after confirmation. Reset requires typing `PADAM`.
+- If storage is blocked (private mode), the app runs in memory and warns that data will be lost. If saved data is unreadable it is never overwritten on load and the raw text can be downloaded.
 
 ## Deploying to GitHub Pages
-`vite.config.js` uses `base: './'`, so the build works at any Pages path. Deployment is **manual and requires owner approval**:
-1. Repo Settings → Pages → Source: *GitHub Actions*.
-2. Actions → *Deploy to GitHub Pages* → *Run workflow* (runs tests, builds, deploys).
+Manual and owner-approved only — see **`docs/DEPLOYMENT.md`** (one-time Pages setup, run the workflow, smoke-check, roll back). The build uses relative asset paths and hash routing, so it works at `https://<owner>.github.io/sidequest/`.
 
 ## Structure
-`src/core` (router, state, storage, validation, export) · `src/modules/*` (UI per module) · `src/engines` (pure domain logic: matching) · `src/data` (skill categories, service catalogue — no prices/demand) · `src/i18n` · `src/components` · `src/styles` · `tests/` · `docs/`.
-UI never touches `localStorage` directly; only `core/storage.js` does.
+```
+src/core/        router, state (store), storage, validation, sanitize, export/import, id
+src/modules/     one UI module per screen (dashboard, skill-scanner, opportunity-matcher, offer-builder,
+                 pricing, portfolio, client-finder, client-tracker, data)
+src/engines/     pure domain logic: matching, pricing, offer, portfolio export, leads, prompt
+src/data/        skill categories, service catalogue (no prices/demand), outreach guidance & templates
+src/i18n/        Malay texts (add en.js to support English)
+src/components/  dom helper, navigation, modal, forms, cards, notifications
+src/styles/      variables, layout, components
+tests/           Vitest unit/integration tests      e2e/   Playwright browser suite
+docs/            PRD, TECHNICAL-SPEC, DATA-MODEL, TEST-PLAN, DEVELOPMENT-ROADMAP, DEPLOYMENT, HANDOFF
+```
+UI modules never touch `localStorage`; only `core/storage.js` does. User text is always inserted with `textContent` (no `innerHTML`), and exports HTML-escape everything.
+
+## Contributing notes
+- Product rules live in Issue #1. Keep the catalogue free of prices/demand claims (a test enforces it).
+- Colour changes must keep the contrast tests (`tests/contrast.test.js`) and the e2e axe checks green.
+- Schema changes: bump `schemaVersion` and add a migration in `src/core/storage.js`.

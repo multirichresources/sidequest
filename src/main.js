@@ -1,7 +1,8 @@
 import './styles/index.css';
 import { h } from './components/dom.js';
 import { navigation } from './components/navigation.js';
-import { createStorage } from './core/storage.js';
+import { createStorage, STORAGE_KEY } from './core/storage.js';
+import { notify } from './components/notifications.js';
 import { createStore } from './core/state.js';
 import { t } from './i18n/index.js';
 import { createRouter } from './core/router.js';
@@ -35,10 +36,20 @@ const routes = Object.fromEntries(modules.map((m) => [m.key, m]));
 const app = document.getElementById('app');
 let route;
 
+function pageError() {
+  return h('div', null, h('h1', null, t('error.title')),
+    h('div', { class: 'banner banner--error', role: 'alert' }, t('error.text')),
+    h('p', { class: 'row' }, h('a', { class: 'btn btn--primary', href: '#/data' }, t('error.goData')), h('a', { class: 'btn', href: '#/dashboard' }, t('error.goDashboard'))));
+}
+
 function render() {
-  const main = h('main', { id: 'main', tabindex: '-1' }, routes[route].mod.render(render));
+  // Error boundary: a malformed payload in one module must never blank the whole app.
+  let page;
+  try { page = routes[route].mod.render(render); } catch (err) { console.error(err); page = pageError(); }
+  const main = h('main', { id: 'main', tabindex: '-1' }, page);
   const header = h('header', { class: 'topbar' }, h('span', { class: 'brand' }, 'SIDEQUEST'), h('span', { class: 'tagline' }, t('app.tagline')));
   app.replaceChildren(header, navigation(modules.map((m) => ({ key: m.key, ready: m.ready ?? false })), route), main);
+  document.title = `${t('nav.' + route)} — ${t('page.suffix')}`;
 }
 
 let first = true;
@@ -49,3 +60,9 @@ const router = createRouter(routes, { onChange: (key) => {
   first = false;
 } });
 router.start();
+
+// Another tab changed our data: reload from storage instead of overwriting it with stale state.
+addEventListener('storage', (e) => {
+  if (e.key !== STORAGE_KEY && e.key !== null) return;
+  store.init(); render(); notify(t('storage.changedElsewhere'), 'info');
+});

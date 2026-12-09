@@ -13,10 +13,11 @@ export function dataModule({ store }) {
       const data = store.get();
       const counts = summarizeSnapshot(data);
       const root = h('div', null, h('h1', null, t('data.title')), h('p', null, t('data.intro')));
+      if (!store.isPersistent()) root.append(banner(t('storage.volatile'), 'error'));
 
       const loadErr = store.getLoadError();
       if (loadErr) {
-        root.append(banner(`${loadErr.message} ${t('data.corrupt')}`, 'error'));
+        root.append(banner(`${t('storage.err.' + (loadErr.code || 'unreadable'))} ${t('data.corrupt')}`, 'error'));
         if (loadErr.corruptRaw) root.append(h('p', null, h('button', { class: 'btn', type: 'button', onClick: () => {
           const url = URL.createObjectURL(new Blob([loadErr.corruptRaw], { type: 'text/plain' }));
           const a = h('a', { href: url, download: 'sidequest-data-mentah.txt' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); } }, t('data.downloadRaw'))));
@@ -40,10 +41,10 @@ export function dataModule({ store }) {
           if (!file) return notify(t('data.noFile'), 'error');
           if (file.size > MAX_BYTES) return notify(t('data.tooBig'), 'error');
           const parsed = parseBackup(await file.text());
-          if (!parsed.ok) return notify(t('data.importFail', { reason: parsed.error }), 'error');
-          if (!(await confirmDialog({ title: t('data.importTitle'), message: t('data.importMsg', summarizeSnapshot(parsed.data)), confirmLabel: t('data.importBtn'), danger: true }))) return;
+          if (!parsed.ok) return notify(t('data.importFail', { reason: t('data.err.' + parsed.code) }), 'error');
+          if (!(await confirmDialog({ title: t('data.importTitle'), message: t('data.importMsg', summarizeSnapshot(parsed.data)) + (parsed.dropped ? t('data.importDropped', { n: parsed.dropped }) : ''), confirmLabel: t('data.importBtn'), danger: true }))) return;
           const r = store.replace(parsed.data);
-          if (!r.ok) return notify(r.error || t('common.saveFailed'), 'error');
+          if (!r.ok) return notify(t('common.saveFailed'), 'error');
           notify(t('data.imported'), 'success'); rerender(); } }, t('data.import'))));
 
       // ---- reset ----

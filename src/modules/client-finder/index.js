@@ -1,5 +1,9 @@
 import { h } from '../../components/dom.js';
-import { banner, accordion } from '../../components/cards.js';
+import { card, emptyState, banner, accordion } from '../../components/cards.js';
+import { icon } from '../../components/icons.js';
+import { uid } from '../../core/id.js';
+import { validateProspect } from '../../core/validation.js';
+import { filterProspects, prospectToLead, distinct } from '../../engines/prospects.js';
 import { field } from '../../components/forms.js';
 import { errText } from '../../components/errors.js';
 import { confirmDialog } from '../../components/modal.js';
@@ -33,15 +37,89 @@ export function clientFinderModule({ store }) {
       const profile = store.activeProfile();
       const root = h('div', null, h('h1', null, t('finder.title')));
       if (!project) return (root.append(noProjectCard()), root);
-      root.append(h('p', { class: 'lead' }, t('finder.intro')), banner(t('finder.employer'), 'info'),
-        accordion(t('finder.rulesTitle'), h('ul', null, [1, 2, 3, 4, 5].map((i) => h('li', null, t('finder.rule' + i)))), { open: true, iconName: 'alert' }),
-        accordion(t('finder.prospects'), [h('p', { class: 'muted' }, t('finder.prospectsHint')), h('ul', null, prospectTypes(project).map((x) => h('li', null, x)))], { iconName: 'ideas' }),
-        accordion(t('finder.channels'), CHANNELS.map((c) => h('div', { class: 'channel' }, h('h3', null, c.name),
-          h('p', null, h('strong', null, t('finder.how') + ': '), c.how), h('p', null, h('strong', null, t('finder.caution') + ': '), c.caution))), { iconName: 'finder' }));
+      root.append(h('p', { class: 'lead' }, t('finder.intro')), banner(t('finder.employer'), 'info'));
+      const rulesAcc = accordion(t('finder.rulesTitle'), h('ul', null, [1, 2, 3, 4, 5].map((i) => h('li', null, t('finder.rule' + i)))), { iconName: 'alert' });
+      const channelsAcc = accordion(t('finder.channels'), CHANNELS.map((c) => h('div', { class: 'channel' }, h('h3', null, c.name),
+        h('p', null, h('strong', null, t('finder.how') + ': '), c.how), h('p', null, h('strong', null, t('finder.caution') + ': '), c.caution))), { iconName: 'finder' });
+
+      function prospectWorkspace() {
+        const prospects = project.prospects ?? [];
+        const flt = { q: '', category: '', source: '', showMoved: false };
+        const listHost = h('div'); const formHost = h('div');
+        const categories = () => distinct(prospects, 'category');
+        const sources = [...CHANNELS.map((c) => c.name), t('finder.sourceOther')];
+        const setProspects = (next, msgKey) => saveModule(store, project, 'prospects', next, { rerender, msgKey });
+        const q = field({ label: t('finder.search'), name: 'prospectSearch' });
+        const catSel = field({ label: t('finder.pCategory'), name: 'prospectFilterCategory', options: [{ value: '', label: t('finder.allCategories') }, ...categories().map((c) => ({ value: c, label: c }))] });
+        const srcSel = field({ label: t('finder.pSource'), name: 'prospectFilterSource', options: [{ value: '', label: t('finder.allSources') }, ...distinct(prospects, 'source').map((c) => ({ value: c, label: c }))] });
+        const movedCb = h('input', { type: 'checkbox', id: 'show_moved' });
+        const draw = () => {
+          flt.q = q.control.value; flt.category = catSel.control.value; flt.source = srcSel.control.value; flt.showMoved = movedCb.checked;
+          const shown = filterProspects(prospects, flt);
+          listHost.replaceChildren(prospects.length === 0 ? emptyState(t('finder.noProspects'), t('finder.noProspectsText'))
+            : shown.length === 0 ? h('p', { class: 'muted' }, t('finder.noMatch'))
+            : h('ul', { class: 'list prospects' }, shown.map((x) => h('li', { class: `list__item${x.moved ? ' is-moved' : ''}` },
+                h('div', null, h('strong', null, x.name), x.category ? h('span', { class: 'tag tag--muted' }, x.category) : null, x.source ? h('span', { class: 'tag tag--muted' }, x.source) : null,
+                  x.moved ? h('span', { class: 'tag tag--ok' }, icon('check', 12), t('finder.moved')) : null, x.notes ? h('p', { class: 'muted' }, x.notes) : null),
+                h('div', { class: 'row' },
+                  x.moved ? null : h('button', { class: 'btn', type: 'button', onClick: () => moveToTracker(x) }, t('finder.moveToTracker'), icon('chevronRight', 16)),
+                  h('button', { class: 'btn', type: 'button', onClick: () => openForm(x) }, t('common.edit')),
+                  h('button', { class: 'btn btn--danger', type: 'button', onClick: async () => { if (await confirmDialog({ title: t('finder.deleteProspectTitle'), message: t('tracker.deleteMsg', { name: x.name }), confirmLabel: t('common.delete'), danger: true })) setProspects(prospects.filter((y) => y.id !== x.id), 'finder.prospectDeleted'); } }, t('common.delete')))))));
+          countEl.textContent = t('finder.count', { shown: shown.length, total: prospects.length });
+        };
+        const countEl = h('p', { class: 'muted', role: 'status' });
+        [q, catSel, srcSel].forEach((x) => x.control.addEventListener('input', draw)); movedCb.addEventListener('change', draw);
+
+        const moveToTracker = (x) => {
+          const now = new Date().toISOString();
+          store.setModule(project.id, 'leads', [...(project.leads ?? []), prospectToLead(x, uid('lead'), now)]);
+          const r = store.setModule(project.id, 'prospects', prospects.map((y) => (y.id === x.id ? { ...y, moved: true } : y)));
+          if (!r.ok) notify(t('common.saveFailed'), 'error'); else notify(t('finder.prospectMoved', { name: x.name }), 'success');
+          rerender();
+        };
+        const openForm = (existing) => {
+          const v = existing ?? { name: '', category: '', source: '', notes: '' };
+          const listId = `cats_${uid('d')}`;
+          const f = { name: field({ label: t('finder.pName'), name: 'name', value: v.name, required: true }),
+            category: field({ label: t('finder.pCategory'), name: 'category', value: v.category, hint: t('finder.pCategoryHint'), attrs: { list: listId } }),
+            source: field({ label: t('finder.pSource'), name: 'source', value: v.source, options: [{ value: '', label: '—' }, ...sources.map((c) => ({ value: c, label: c })), ...(v.source && !sources.includes(v.source) ? [{ value: v.source, label: v.source }] : [])] }),
+            notes: field({ label: t('finder.pNotes'), name: 'notes', type: 'textarea', value: v.notes }) };
+          const dl = h('datalist', { id: listId }, [...new Set([...prospectTypes(project), ...categories()])].map((x) => h('option', { value: x })));
+          formHost.replaceChildren(h('form', { class: 'subform', novalidate: true, 'aria-label': t('finder.addProspect'), onSubmit: (e) => {
+            e.preventDefault();
+            const r = validateProspect(Object.fromEntries(Object.entries(f).map(([k, x]) => [k, x.control.value])));
+            Object.entries(f).forEach(([k, x]) => x.setError(errText(r.errors[k]))); if (!r.ok) return f[Object.keys(r.errors)[0]].control.focus();
+            setProspects(existing ? prospects.map((y) => (y.id === existing.id ? { ...y, ...r.value } : y)) : [...prospects, { id: uid('prospect'), ...r.value, createdAt: new Date().toISOString(), moved: false }], 'finder.prospectSaved'); } },
+            h('h3', null, existing ? t('common.edit') : t('finder.addProspect')), h('div', { class: 'field-grid field-grid--2' }, f.name.el, f.category.el, f.source.el), f.notes.el, dl,
+            h('div', { class: 'row' }, h('button', { class: 'btn btn--primary', type: 'submit' }, t('common.save')), h('button', { class: 'btn', type: 'button', onClick: () => formHost.replaceChildren() }, t('common.cancel')))));
+          formHost.querySelector('input')?.focus();
+        };
+        const body = [h('p', { class: 'muted' }, t('finder.prospectsIntro')), formHost,
+          prospects.length ? h('div', { class: 'field-grid field-grid--3 filters' }, q.el, catSel.el, srcSel.el) : null,
+          prospects.length ? h('div', { class: 'check' }, movedCb, h('label', { for: 'show_moved' }, t('finder.showMoved'))) : null, countEl, listHost,
+          h('button', { class: 'btn btn--primary', type: 'button', onClick: () => openForm(null) }, icon('plus', 16), t('finder.addProspect'))];
+        draw();
+        return card(t('finder.prospectsTitle'), ...body);
+      }
+
+      function checklistCard() {
+        const outreach = project.outreach ?? { vars: {}, templates: [], checks: {} };
+        const current = { ...(outreach.checks ?? {}) }; // updated on every tick so two quick ticks never overwrite each other
+        const items = [1, 2, 3, 4, 5].map((i) => { const id = `chk_${i}`; const cb = h('input', { type: 'checkbox', id, checked: Boolean(current[i]), onChange: () => {
+          if (cb.checked) current[i] = true; else delete current[i];
+          const r = store.setModule(project.id, 'outreach', { ...outreach, checks: { ...current } }); if (!r.ok) notify(t('common.saveFailed'), 'error'); } });
+          return h('div', { class: 'check' }, cb, h('label', { for: id }, t('finder.check.' + i))); });
+        return card(t('finder.checklistTitle'), h('p', { class: 'muted' }, t('finder.checklistHint')), ...items);
+      }
+
+      // ---- prospect records (manual; never scraped or invented) ----
+      root.append(prospectWorkspace());
+      root.append(checklistCard());
+      root.append(rulesAcc, channelsAcc);
 
       // ---- templates ----
       const o = project.offer ?? {};
-      const saved = project.outreach ?? { vars: {}, templates: [] };
+      const saved = project.outreach ?? { vars: {}, templates: [], checks: {} };
       const vars = { nama: '', pengirim: profile?.name ?? '', perkhidmatan: o.serviceName ?? '', pelanggan: o.customer ?? '', masalah: o.problem ?? '', ...saved.vars };
       const vf = Object.fromEntries(Object.keys(vars).map((k) => [k, field({ label: t('finder.var.' + k), name: k, value: vars[k] })]));
       const tplState = TEMPLATE_KINDS.map((kind) => saved.templates.find((x) => x.kind === kind) ?? { kind, body: DEFAULT_TEMPLATES[kind], edited: false });
@@ -52,7 +130,7 @@ export function clientFinderModule({ store }) {
 
       const form = h('form', { novalidate: true, onSubmit: (e) => {
         e.preventDefault();
-        const r = validateOutreach({ vars: readVars(), templates: readTemplates() });
+        const r = validateOutreach({ vars: readVars(), templates: readTemplates(), checks: saved.checks });
         Object.entries(vf).forEach(([k, x]) => x.setError(errText(r.errors[k])));
         tf.forEach(({ f }, i) => f.setError(errText(r.errors['tpl' + i])));
         if (!r.ok) return;

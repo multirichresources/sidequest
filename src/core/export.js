@@ -42,5 +42,5 @@ export function normalizeSnapshot(d, exportedAt = null) {
 }
 
 export function summarizeSnapshot(d) {
-  return { profiles: d.profiles.length, projects: d.projects.length, leads: d.projects.reduce((n, p) => n + (p.leads?.length ?? 0), 0) };
+  return { profiles: d.profiles.length, projects: d.projects.length, leads: d.projects.reduce((n, p) => n + (p.leads?.length ?? 0), 0), prospects: d.projects.reduce((n, p) => n + (p.prospects?.length ?? 0), 0) };
 }

@@ -33,3 +33,11 @@ Lead = { id, name, contact, channel, status: new|contacted|replied|interested|ne
 project.outreach = { vars: { nama, pengirim, perkhidmatan, pelanggan, masalah }, templates: [{ kind: initial|followup1|followup2|replied, body, edited }] }
 ```
 Leads hold no money amounts or invoices (out of MVP scope) and only minimal contact text. Import runs `validateSnapshot` + `normalizeSnapshot` (drops unknown profile fields, repairs active pointers, defaults `leads`). Still schemaVersion 1 (additive).
+
+## Batch 3 additions (additive; schemaVersion still 1)
+```
+project.prospects = [{ id, name, category, source, notes, createdAt, moved }]       // manual records only
+project.portfolio.packages = [{ id, name, description, price: number | '' }]         // max 5; price is the user's own number
+project.outreach.checks = { "1": true, ... }                                         // checklist ticks
+```
+Moving a prospect to the Tracker appends a New Lead (same name, source → channel, notes) and sets `moved: true`; the prospect is never deleted automatically. The sanitizer validates all three on load/import.

@@ -272,3 +272,20 @@ p.muted + .cards-grid { margin-top: var(--space-3); }
 .live-bar { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); margin: 0 calc(-1 * var(--space-2)) var(--space-3); padding: .6rem var(--space-3); background: var(--c-surface-3); border: 1px solid var(--c-border-strong); border-radius: var(--radius); }
 .live-bar strong { font-size: 1.15rem; color: var(--c-gold-soft-text); }
 @media (min-width: 64rem) { .live-bar { display: none; } }
+
+/* ---------- portfolio live preview (mirrors the exported profile) ---------- */
+.pf { background: var(--c-bg); border: 1px solid var(--c-border); border-radius: var(--radius-lg); padding: var(--space-3); }
+.pf__name { font-size: 1.5rem; font-weight: 800; margin: 0; }
+.pf__headline { color: var(--c-gold-soft-text); font-weight: 600; margin: .15rem 0 var(--space-3); }
+.pf__sec h3 { text-transform: uppercase; letter-spacing: .08em; font-size: .75rem; color: var(--c-muted); border-top: 1px solid var(--c-border); padding-top: var(--space-2); margin-top: var(--space-3); }
+.pf ul { margin: .25rem 0; padding-left: 1.1rem; }
+.pf__pkgs { display: grid; gap: var(--space-2); }
+.pf__pkg, .pf__sample, .pf__real { border: 1px solid var(--c-border); border-radius: var(--radius); padding: var(--space-2) var(--space-3); background: var(--c-surface); margin-bottom: var(--space-2); }
+.pf__pkg p, .pf__sample p, .pf__real p { margin: .25rem 0 0; }
+.pf__price { font-weight: 800; }
+.pf__label { color: var(--c-gold-soft-text); font-weight: 700; font-size: .85rem; margin: 0 0 .25rem; }
+
+.field-grid--3 { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 40rem) { .field-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.is-moved { opacity: .7; }
+.filters { margin-top: var(--space-2); }

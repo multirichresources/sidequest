@@ -28,7 +28,7 @@ const modules = [
   { key: 'offer', mod: offerBuilderModule({ store }), ready: true, progress: (p) => p.offer && missingOfferFields(p.offer).length === 0 },
   { key: 'pricing', mod: pricingModule({ store }), ready: true, progress: (p) => p.pricing },
   { key: 'portfolio', mod: portfolioModule({ store }), ready: true, progress: (p) => p.portfolio?.updatedAt },
-  { key: 'finder', mod: clientFinderModule({ store }), ready: true, progress: (p) => p.outreach?.templates?.length > 0 },
+  { key: 'finder', mod: clientFinderModule({ store }), ready: true, progress: (p) => p.outreach?.templates?.length > 0 || p.prospects?.length > 0 },
   { key: 'tracker', mod: clientTrackerModule({ store }), ready: true, progress: (p) => p.leads?.length > 0 },
   { key: 'data', mod: dataModule({ store }), ready: true },
 ];

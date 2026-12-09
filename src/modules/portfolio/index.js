@@ -1,5 +1,5 @@
 import { h } from '../../components/dom.js';
-import { card, emptyState, banner } from '../../components/cards.js';
+import { card, emptyState, banner, accordion } from '../../components/cards.js';
 import { field } from '../../components/forms.js';
 import { errText } from '../../components/errors.js';
 import { confirmDialog } from '../../components/modal.js';
@@ -29,7 +29,7 @@ export function portfolioModule({ store }) {
       if (!project) return (root.append(noProjectCard()), root);
       const p = project.portfolio ?? { realWork: [], skillIds: [], includeOffer: true, sample: {} };
       const profile = store.activeProfile();
-      root.append(h('p', null, t('portfolio.intro')));
+      root.append(h('p', { class: 'lead' }, t('portfolio.intro')));
       const skills = project.skills?.skills ?? [];
       const offerOk = project.offer && missingOfferFields(project.offer).length === 0;
 
@@ -54,12 +54,12 @@ export function portfolioModule({ store }) {
         Object.entries(f).forEach(([k, x]) => x.setError(errText(r.errors[k])));
         if (!r.ok) return f[Object.keys(r.errors)[0]].control.focus();
         saveModule(store, project, 'portfolio', { ...r.value, realWork: p.realWork ?? [], updatedAt: new Date().toISOString() }, { rerender, msgKey: 'portfolio.saved' }); } },
-        f.displayName.el, f.headline.el, f.summary.el, f.contact.el,
-        h('fieldset', null, h('legend', null, t('portfolio.skills')), skills.length ? checks.map((c) => c.el) : h('p', { class: 'muted' }, t('portfolio.noSkills'))),
-        h('div', { class: 'check' }, offerCb, h('label', { for: 'inc_offer' }, t('portfolio.includeOffer'))), offerOk ? null : h('p', { class: 'muted' }, t('portfolio.noOffer')),
-        h('h2', null, t('portfolio.sample')), banner(t('portfolio.sampleNotice'), 'info'), f.sampleTitle.el, f.sampleBrief.el, f.sampleApproach.el,
+        card(t('portfolio.sectionAbout'), f.displayName.el, f.headline.el, f.summary.el, f.contact.el),
+        card(t('portfolio.skills'), skills.length ? h('fieldset', null, h('legend', { class: 'sr-only' }, t('portfolio.skills')), ...checks.map((c) => c.el)) : h('p', { class: 'muted' }, t('portfolio.noSkills')),
+          h('div', { class: 'check' }, offerCb, h('label', { for: 'inc_offer' }, t('portfolio.includeOffer'))), offerOk ? null : h('p', { class: 'muted' }, t('portfolio.noOffer'))),
+        card(t('portfolio.sample'), banner(t('portfolio.sampleNotice'), 'info'), f.sampleTitle.el, f.sampleBrief.el, f.sampleApproach.el),
         h('button', { class: 'btn btn--primary', type: 'submit' }, t('portfolio.save')));
-      root.append(card(null, form));
+      root.append(form);
 
       // ---- real client work (self-reported, consent required) ----
       const rf = { title: field({ label: t('portfolio.realTitle'), name: 'realTitle', required: true }), description: field({ label: t('portfolio.realDesc'), name: 'realDesc', type: 'textarea', required: true }) };
@@ -78,7 +78,7 @@ export function portfolioModule({ store }) {
         setReal([...(p.realWork ?? []), { id: uid('real'), ...r.value }], 'portfolio.realSaved'); } },
         rf.title.el, rf.description.el, h('div', { class: 'check' }, consent, h('label', { for: 'real_consent' }, t('portfolio.realConsent'))), consentMsg,
         h('button', { class: 'btn', type: 'submit' }, t('portfolio.addReal')));
-      root.append(card(t('portfolio.real'), banner(t('portfolio.realNotice'), 'info'), list, realForm));
+      root.append(h('div', { class: 'spacer' }), card(t('portfolio.real'), banner(t('portfolio.realNotice'), 'info'), list, realForm));
 
       // ---- export ----
       const saved = project.portfolio && missingPortfolioFields(project.portfolio).length === 0;

@@ -1,6 +1,6 @@
 import './styles/index.css';
 import { h } from './components/dom.js';
-import { navigation } from './components/navigation.js';
+import { topbar, sidebar, tabs, stepper } from './components/navigation.js';
 import { createStorage, STORAGE_KEY } from './core/storage.js';
 import { notify } from './components/notifications.js';
 import { createStore } from './core/state.js';
@@ -42,21 +42,31 @@ function pageError() {
     h('p', { class: 'row' }, h('a', { class: 'btn btn--primary', href: '#/data' }, t('error.goData')), h('a', { class: 'btn', href: '#/dashboard' }, t('error.goDashboard'))));
 }
 
+// Which journey steps already have data (drives ticks in the stepper/sidebar).
+function doneMap() {
+  const project = store.activeProject();
+  return Object.fromEntries(modules.filter((m) => m.progress).map((m) => [m.key, Boolean(project && m.progress(project))]));
+}
+
 function render() {
   // Error boundary: a malformed payload in one module must never blank the whole app.
   let page;
   try { page = routes[route].mod.render(render); } catch (err) { console.error(err); page = pageError(); }
+  const done = doneMap();
   const main = h('main', { id: 'main', tabindex: '-1' }, page);
-  const header = h('header', { class: 'topbar' }, h('span', { class: 'brand' }, 'SIDEQUEST'), h('span', { class: 'tagline' }, t('app.tagline')));
-  app.replaceChildren(header, navigation(modules.map((m) => ({ key: m.key, ready: m.ready ?? false })), route), main);
+  const content = h('div', { class: 'page' }, stepper(route, done), main, h('footer', { class: 'footer' }, t('app.footer')));
+  app.replaceChildren(h('div', { class: 'shell' }, topbar(), sidebar(route, done), content, tabs(route)));
   document.title = `${t('nav.' + route)} — ${t('page.suffix')}`;
+  // Keep the current step visible in the (horizontally scrollable) mobile stepper.
+  const cur = document.querySelector('.steps [aria-current]');
+  if (cur) { const box = cur.closest('.steps'); box.scrollLeft = cur.offsetLeft - (box.clientWidth - cur.offsetWidth) / 2; }
 }
 
 let first = true;
 const router = createRouter(routes, { onChange: (key) => {
   route = key; render();
   // Move focus to the new page only after in-app navigation, so the skip link stays the first tab stop on load.
-  if (!first) document.getElementById('main')?.focus();
+  if (!first) { window.scrollTo(0, 0); document.getElementById('main')?.focus({ preventScroll: true }); }
   first = false;
 } });
 router.start();

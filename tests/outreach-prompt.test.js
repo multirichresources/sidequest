@@ -13,7 +13,7 @@ describe('templates', () => {
   });
   it('has a default for every kind, each with a polite opt-out / no pressure', () => {
     for (const k of TEMPLATE_KINDS) expect(DEFAULT_TEMPLATES[k].length).toBeGreaterThan(40);
-    expect(DEFAULT_TEMPLATES.initial).toMatch(/tiada masalah/i);
+    expect(DEFAULT_TEMPLATES.initial).toMatch(/tak apa|tiada masalah/i);
   });
   it('contains no false urgency, guarantees or income claims', () => {
     const all = Object.values(DEFAULT_TEMPLATES).join(' ');
@@ -51,5 +51,16 @@ describe('prompt workflow', () => {
   it('rejects unknown kinds; mentions no API key or integration', () => {
     expect(() => buildPrompt('x', ctx, t)).toThrow();
     expect(PROMPT_KINDS.map((k) => buildPrompt(k, ctx, t)).join(' ')).not.toMatch(/api[ _-]?key|sk-[a-z0-9]/i);
+  });
+});
+
+import { suggestionTitle } from '../src/modules/opportunity-matcher/index.js';
+describe('suggestion titles', () => {
+  it('shows the current catalogue name for unedited generated ideas, but never overrides user edits', () => {
+    const base = { source: 'engine', serviceId: 'spreadsheet-reports', title: 'Penyediaan hamparan & laporan', edited: false };
+    expect(suggestionTitle(base)).toBe('Spreadsheet & laporan');
+    expect(suggestionTitle({ ...base, edited: true, title: 'Tajuk saya' })).toBe('Tajuk saya');
+    expect(suggestionTitle({ source: 'custom', serviceId: null, title: 'Idea sendiri', edited: false })).toBe('Idea sendiri');
+    expect(suggestionTitle({ ...base, serviceId: 'hilang' })).toBe('Penyediaan hamparan & laporan');
   });
 });

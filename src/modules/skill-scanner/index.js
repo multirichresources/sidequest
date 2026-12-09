@@ -4,6 +4,7 @@ import { field } from '../../components/forms.js';
 import { errText } from '../../components/errors.js';
 import { confirmDialog } from '../../components/modal.js';
 import { notify } from '../../components/notifications.js';
+import { icon } from '../../components/icons.js';
 import { t } from '../../i18n/index.js';
 import { uid } from '../../core/id.js';
 import { validateSkill, validateWorkProfile, parseEquipment } from '../../core/validation.js';
@@ -23,7 +24,7 @@ export function skillScannerModule({ store }) {
         if (!r.ok) { notify(t('common.saveFailed'), 'error'); return false; }
         notify(t(msgKey), 'success'); rerender(); return true;
       };
-      root.append(h('p', null, t('scanner.intro')), banner(t('scanner.evidenceNotice'), 'info'));
+      root.append(h('p', { class: 'lead' }, t('scanner.intro')), banner(t('scanner.evidenceNotice'), 'info'));
 
       // ---- skills list ----
       const formHolder = h('div');
@@ -32,7 +33,7 @@ export function skillScannerModule({ store }) {
         ? emptyState(t('scanner.noSkills'), t('scanner.noSkillsText'))
         : h('ul', { class: 'list' }, data.skills.map((s) => h('li', { class: 'list__item' },
             h('div', null, h('strong', null, s.name), h('span', { class: 'tag tag--muted' }, s.categoryId === 'custom' ? s.customCategory : t('cat.' + s.categoryId)),
-              h('p', { class: 'muted' }, `${t('scanner.proficiency')}: ${t('scanner.level.' + s.proficiency)} · ${t('scanner.years')}: ${s.experienceYears}`),
+              h('p', { class: 'muted' }, `${t('scanner.proficiency')}: ${t('scanner.level.' + s.proficiency)} · ${t('scanner.yearsShort', { n: s.experienceYears })}`),
               h('p', { class: 'muted' }, `${t('scanner.evidenceStatus')}: ${t('scanner.evidence.' + s.evidenceStatus)}${s.evidenceNote ? ' — ' + s.evidenceNote : ''}`)),
             h('div', { class: 'row' },
               h('button', { class: 'btn', type: 'button', onClick: () => openSkillForm(s) }, t('common.edit')),
@@ -83,7 +84,7 @@ export function skillScannerModule({ store }) {
         if (!r.ok) { w[Object.keys(r.errors)[0]].control.focus(); return; }
         save({ ...data, ...r.value }, 'scanner.workSaved'); } },
         ...Object.values(w).map((x) => x.el), h('button', { class: 'btn btn--primary', type: 'submit' }, t('scanner.saveWork')))));
-      root.append(h('p', null, h('a', { class: 'btn', href: '#/opportunities' }, t('scanner.next'))));
+      root.append(h('p', null, h('a', { class: 'btn btn--accent', href: '#/opportunities' }, t('scanner.next'), icon('chevronRight', 18))));
       return root;
     },
   };

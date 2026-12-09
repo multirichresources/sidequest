@@ -1,6 +1,6 @@
 # Handoff — SIDEQUEST MVP (for owner review)
 
-Status: all nine MVP modules implemented and tested. **Not deployed.** Awaiting owner review and approval for release.
+Status: all nine MVP modules implemented and tested. First deploy done by the owner; **Sprint 6 (UI redesign + natural Malay terms) is in review** after owner feedback on the live site. Further deploys need owner approval.
 
 ## Acceptance criteria (Issue #1) — evidence
 | # | Criterion | Status | Evidence |
@@ -23,6 +23,9 @@ Status: all nine MVP modules implemented and tested. **Not deployed.** Awaiting 
 | 16 | Build completes without errors | Done | `npm run build` |
 | 17 | Pages deployment path + instructions documented | Documented; **not deployed** | docs/DEPLOYMENT.md; sub-path build verified locally |
 | 18 | No critical/high known defects at handoff | Met | Defects found during QA were fixed (see below); remaining items are listed as limitations |
+
+## Owner feedback after the first deploy (Sprint 6)
+The live site looked poor and the Malay felt unnatural (e.g. "Penjejak", "Papan Pemuka"). Response: new design system and logo (docs/DESIGN.md), 4-tab mobile navigation with a journey stepper, a dashboard that shows progress and one next step, decluttered dense pages, and rewritten copy using module names from the spec and everyday English terms. The owner's decision #6 (Malay as the main language) is unchanged; its wording was refined.
 
 ## Verification summary
 Run `npm test` (unit/integration) and `npm run e2e` (browser; needs Playwright, see README). Final numbers are in the PR / Issue report.

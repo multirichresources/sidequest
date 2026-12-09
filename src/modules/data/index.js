@@ -12,7 +12,7 @@ export function dataModule({ store }) {
     render(rerender) {
       const data = store.get();
       const counts = summarizeSnapshot(data);
-      const root = h('div', null, h('h1', null, t('data.title')), h('p', null, t('data.intro')));
+      const root = h('div', null, h('h1', null, t('data.title')), h('p', { class: 'lead' }, t('data.intro')));
       if (!store.isPersistent()) root.append(banner(t('storage.volatile'), 'error'));
 
       const loadErr = store.getLoadError();

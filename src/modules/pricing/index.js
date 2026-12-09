@@ -1,5 +1,5 @@
 import { h } from '../../components/dom.js';
-import { card, emptyState, banner } from '../../components/cards.js';
+import { card, emptyState, banner, accordion } from '../../components/cards.js';
 import { field } from '../../components/forms.js';
 import { errText } from '../../components/errors.js';
 import { notify } from '../../components/notifications.js';
@@ -21,7 +21,7 @@ export function pricingModule({ store }) {
       const root = h('div', null, h('h1', null, t('pricing.title')));
       if (!project) return (root.append(noProjectCard()), root);
       const p = project.pricing ?? { hoursPerJob: '', hourlyRate: '', jobsPerMonth: '', targetMarginPct: '', chosenPrice: '', expenses: [] };
-      root.append(h('p', null, t('pricing.intro')), banner(t('pricing.currencyNote'), 'info'));
+      root.append(h('p', { class: 'lead' }, t('pricing.intro')), banner(t('pricing.currencyNote'), 'info'));
 
       const f = {
         hoursPerJob: field({ label: t('pricing.hours'), name: 'hoursPerJob', type: 'number', value: p.hoursPerJob, required: true, attrs: { min: 0, step: 'any', inputmode: 'decimal' } }),
@@ -36,7 +36,7 @@ export function pricingModule({ store }) {
         Object.entries(f).forEach(([k, x]) => x.setError(errText(r.errors[k])));
         if (!r.ok) return f[Object.keys(r.errors)[0]].control.focus();
         saveModule(store, project, 'pricing', r.value, { rerender, msgKey: 'pricing.saved' }); } },
-        ...Object.values(f).map((x) => x.el), h('button', { class: 'btn btn--primary', type: 'submit' }, t('pricing.calculate')));
+        h('div', { class: 'field-grid field-grid--2' }, ...Object.values(f).map((x) => x.el)), h('button', { class: 'btn btn--primary', type: 'submit' }, t('pricing.calculate')));
       root.append(card(t('pricing.inputs'), inputsForm));
 
       // expenses (saved straight to the project; recalculated on render)
@@ -62,16 +62,14 @@ export function pricingModule({ store }) {
       const v = validatePricingInput(p);
       if (project.pricing && v.ok) {
         const r = calculatePricing(v.value);
-        const row = (label, val, strong) => h('tr', null, h('th', { scope: 'row' }, label), h('td', null, strong ? h('strong', null, rmFmt(val)) : rmFmt(val)));
+        const stat = (label, val) => h('div', { class: 'stat' }, h('span', null, label), h('strong', null, rmFmt(val)));
         root.append(card(t('pricing.result'),
           ...r.warnings.map((w) => banner(t('pricing.warn.' + w), 'error')),
-          h('table', { class: 'table' }, h('tbody', null,
-            row(t('pricing.proposed'), r.proposedPrice, !r.usingChosenPrice),
-            r.usingChosenPrice ? row(t('pricing.finalPrice'), r.finalPrice, true) : null,
-            row(t('pricing.net'), r.netReturnPerJob), row(t('pricing.effective'), r.effectiveHourly), row(t('pricing.monthly'), r.monthlyNet), row(t('pricing.breakEven'), r.breakEvenPrice))),
-          h('h3', null, t('pricing.formulas')),
-          h('ol', null, r.steps.map((s) => h('li', null, `${t('pricing.step.' + s.key, s.params)} = ${rmFmt(s.value)}`))),
+          h('div', { class: 'price-hero' }, h('span', null, r.usingChosenPrice ? t('pricing.finalPrice') : t('pricing.proposed')), h('div', { class: 'big' }, rmFmt(r.finalPrice)),
+            r.usingChosenPrice ? h('span', { class: 'muted' }, `${t('pricing.proposed')}: ${rmFmt(r.proposedPrice)}`) : null),
+          h('div', { class: 'stat-grid' }, stat(t('pricing.net'), r.netReturnPerJob), stat(t('pricing.effective'), r.effectiveHourly), stat(t('pricing.monthly'), r.monthlyNet), stat(t('pricing.breakEven'), r.breakEvenPrice)),
           banner(t('pricing.disclaimer'), 'info')));
+        root.append(accordion(t('pricing.formulas'), h('ol', null, r.steps.map((s) => h('li', null, `${t('pricing.step.' + s.key, s.params)} = ${rmFmt(s.value)}`))), { open: true, iconName: 'pricing' }));
       }
       return root;
     },

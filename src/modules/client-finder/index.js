@@ -1,5 +1,5 @@
 import { h } from '../../components/dom.js';
-import { card, banner } from '../../components/cards.js';
+import { banner, accordion } from '../../components/cards.js';
 import { field } from '../../components/forms.js';
 import { errText } from '../../components/errors.js';
 import { confirmDialog } from '../../components/modal.js';
@@ -33,13 +33,11 @@ export function clientFinderModule({ store }) {
       const profile = store.activeProfile();
       const root = h('div', null, h('h1', null, t('finder.title')));
       if (!project) return (root.append(noProjectCard()), root);
-      root.append(h('p', null, t('finder.intro')),
-        card(t('finder.rulesTitle'), h('ul', null, [1, 2, 3, 4, 5].map((i) => h('li', null, t('finder.rule' + i))))),
-        banner(t('finder.employer'), 'info'));
-
-      root.append(card(t('finder.prospects'), h('p', { class: 'muted' }, t('finder.prospectsHint')), h('ul', null, prospectTypes(project).map((x) => h('li', null, x)))));
-      root.append(card(t('finder.channels'), ...CHANNELS.map((c) => h('div', { class: 'channel' }, h('h3', null, c.name),
-        h('p', null, h('strong', null, t('finder.how') + ': '), c.how), h('p', null, h('strong', null, t('finder.caution') + ': '), c.caution)))));
+      root.append(h('p', { class: 'lead' }, t('finder.intro')), banner(t('finder.employer'), 'info'),
+        accordion(t('finder.rulesTitle'), h('ul', null, [1, 2, 3, 4, 5].map((i) => h('li', null, t('finder.rule' + i)))), { open: true, iconName: 'alert' }),
+        accordion(t('finder.prospects'), [h('p', { class: 'muted' }, t('finder.prospectsHint')), h('ul', null, prospectTypes(project).map((x) => h('li', null, x)))], { iconName: 'ideas' }),
+        accordion(t('finder.channels'), CHANNELS.map((c) => h('div', { class: 'channel' }, h('h3', null, c.name),
+          h('p', null, h('strong', null, t('finder.how') + ': '), c.how), h('p', null, h('strong', null, t('finder.caution') + ': '), c.caution))), { iconName: 'finder' }));
 
       // ---- templates ----
       const o = project.offer ?? {};
@@ -66,7 +64,7 @@ export function clientFinderModule({ store }) {
             if (f.control.value.trim() !== DEFAULT_TEMPLATES[tpl.kind].trim() && !(await confirmDialog({ title: t('finder.resetConfirmTitle'), message: t('finder.resetConfirmMsg'), confirmLabel: t('finder.resetTpl') }))) return;
             f.control.value = DEFAULT_TEMPLATES[tpl.kind]; } }, t('finder.resetTpl'))))),
         h('p', { class: 'muted' }, t('finder.followHint')), h('button', { class: 'btn btn--primary', type: 'submit' }, t('finder.save')));
-      root.append(card(t('finder.templates'), form));
+      root.append(accordion(t('finder.templates'), form, { open: true, iconName: 'offer' }));
 
       // ---- prompt workflow (copy/paste only) ----
       const kindSel = field({ label: t('prompt.kind'), name: 'promptKind', value: 'offer-improve', options: PROMPT_KINDS.map((k) => ({ value: k, label: t('prompt.kind.' + k) })) });
@@ -74,9 +72,9 @@ export function clientFinderModule({ store }) {
       const ctx = () => ({ skills: project.skills?.skills ?? [], offer: project.offer });
       const refresh = () => { out.control.value = buildPrompt(kindSel.control.value, ctx(), t); };
       kindSel.control.addEventListener('change', refresh); refresh();
-      root.append(card(t('prompt.title'), h('p', null, t('prompt.intro')), banner(t('prompt.privacy'), 'info'),
+      root.append(accordion(t('prompt.title'), [h('p', null, t('prompt.intro')), banner(t('prompt.privacy'), 'info'),
         project.offer ? null : h('p', { class: 'muted' }, t('prompt.needOffer')), kindSel.el, out.el,
-        h('button', { class: 'btn btn--primary', type: 'button', onClick: () => copy(out.control.value, 'prompt.copied', 'finder.copyFail', out.control) }, t('prompt.copy'))));
+        h('button', { class: 'btn btn--primary', type: 'button', onClick: () => copy(out.control.value, 'prompt.copied', 'finder.copyFail', out.control) }, t('prompt.copy'))], { iconName: 'ideas' }));
       return root;
     },
   };

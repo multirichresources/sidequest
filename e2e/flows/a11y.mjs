@@ -42,13 +42,13 @@ export default async function (t) {
     await p.keyboard.press('Tab'); ok('first Tab stop is the skip link', await p.evaluate(() => document.activeElement.className) === 'skip-link');
     await p.keyboard.press('Enter'); ok('skip link moves focus to <main>', await p.evaluate(() => document.activeElement.id) === 'main');
     // nav is operable by keyboard and moves focus to new page content
-    await p.focus('.nav a[href="#/pricing"]'); await p.keyboard.press('Enter'); await p.waitForSelector('h1:has-text("Kalkulator Harga")');
-    ok('keyboard navigation changes page and focuses main', await p.evaluate(() => document.activeElement.id) === 'main' && (await p.title()).startsWith('Harga'));
-    ok('current page is exposed with aria-current', await p.locator('.nav a[aria-current="page"]').innerText() === 'Harga');
+    await p.focus('.sidebar a[href="#/pricing"]'); await p.keyboard.press('Enter'); await p.waitForSelector('h1:has-text("Pricing Calculator")');
+    ok('keyboard navigation changes page and focuses main', await p.evaluate(() => document.activeElement.id) === 'main' && (await p.title()).startsWith('Pricing'));
+    ok('current page is exposed with aria-current', await (await p.locator('.sidebar a[aria-current="page"]').innerText()).startsWith('Pricing'));
     // every focusable control shows a visible focus indicator
     await p.goto(t.base + 'tracker'); await p.waitForSelector('h1');
     const noRing = await p.evaluate(async () => {
-      const els = [...document.querySelectorAll('a[href],button,input,select,textarea')].filter((e) => e.offsetParent !== null && !e.disabled); const miss = [];
+      const els = [...document.querySelectorAll('a[href],button,input,select,textarea,summary')].filter((e) => e.offsetParent !== null && !e.disabled); const miss = [];
       for (const e of els) { e.focus({ focusVisible: true }); const cs = getComputedStyle(e); if (!(parseFloat(cs.outlineWidth) >= 2 && cs.outlineStyle !== 'none')) miss.push(e.tagName + '.' + e.className); }
       return miss;
     });

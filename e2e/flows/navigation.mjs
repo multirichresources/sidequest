@@ -43,4 +43,14 @@ export default async function (t) {
     ok(`page headings use the spec module names${wrongH1.length ? ' — ' + wrongH1 : ''}`, wrongH1.length === 0);
     ok(`no old awkward terms appear on any page${oldTerms.length ? ' — ' + oldTerms : ''}`, oldTerms.length === 0);
     await ctx.close(); }
+
+  // ---- all skills in ONE category (owner's real case): the summary still gets a radar, by individual skill ----
+  { const one = JSON.parse(JSON.stringify(RICH)); const sk = (id, name, p) => ({ id, name, categoryId: 'digital', customCategory: '', proficiency: p, experienceYears: 1, evidenceStatus: 'self-reported', evidenceNote: '', rated: true });
+    one.projects[0].skills = { skills: [sk('a', 'Social media', 5), sk('b', 'Content writing', 4), sk('c', 'Online marketing', 4)], equipment: ['laptop'], hoursPerWeek: 10, workMode: 'online', startingCapital: 500 };
+    const ctx = await t.browser.newContext({ viewport: { width: 1200, height: 900 } }); await ctx.addInitScript((s) => { if (!localStorage.getItem('sidequest:v1')) localStorage.setItem('sidequest:v1', JSON.stringify(s)); }, one); const p = await ctx.newPage();
+    await p.goto(t.base + 'skills'); await p.waitForSelector('svg.radar');
+    ok('single-category skills: summary shows a radar by skill with an accessible label', await p.locator('svg.radar[aria-label*="setiap skill"]').count() === 1);
+    ok('single-category skills: the note explains why and per-skill bars list every skill', (await p.locator('main').innerText()).includes('1 kategori sahaja') && await p.locator('.card:has(h2:has-text("Profil skill anda")) .bars').first().locator('li').count() === 3);
+    await p.goto(t.base + 'dashboard'); await p.waitForSelector('h1'); ok('dashboard skill panel shows the per-skill radar too', await p.locator('.panel svg.radar[aria-label*="setiap skill"]').count() === 1);
+    await ctx.close(); }
 }

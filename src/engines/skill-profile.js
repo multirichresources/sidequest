@@ -25,6 +25,10 @@ export function skillSummary(data) {
     categories: categoryScores(skills), top: topSkills(skills),
     evidence: { self: rated.filter((s) => s.evidenceStatus !== 'evidence-provided').length, provided: rated.filter((s) => s.evidenceStatus === 'evidence-provided').length },
     radarReady: categoryScores(skills).length >= 3,
+    // Which radar makes sense: by category when there are 3+ categories; otherwise by individual skill when 3+ skills are rated
+    // (common when all skills sit in one field, e.g. all "Digital"); otherwise none.
+    radarMode: categoryScores(skills).length >= 3 ? 'category' : rated.length >= 3 ? 'skill' : null,
+    skillAxes: topSkills(skills, 8).map((s) => ({ label: s.name, value: Number(s.proficiency) || 0 })),
   };
 }
 

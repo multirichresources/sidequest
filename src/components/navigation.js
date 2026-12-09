@@ -36,10 +36,10 @@ export function sidebar(route, done) {
   const link = (key, ic, extra) => h('li', null, h('a', { href: `#/${key}`, 'aria-current': key === route ? 'page' : null },
     icon(ic, 20), h('span', null, t('nav.' + key)), extra));
   const tick = (key) => (done[key] ? h('span', { class: 'side-check' }, icon('check', 16), h('span', { class: 'sr-only' }, ` (${t('common.done')})`)) : null);
-  return h('nav', { class: 'sidebar', 'aria-label': t('nav.sidebar') },
+  return h('nav', { class: 'sidebar', 'aria-label': t('nav.sidebar') }, logo(),
     h('ul', null, link('dashboard', 'home')),
     h('h2', null, t('nav.group.journey')),
     h('ul', null, JOURNEY.map((key) => link(key, key === 'opportunities' ? 'ideas' : key, tick(key)))),
     h('h2', null, t('nav.group.more')),
-    h('ul', null, link('data', 'data')));
+    h('ul', null, link('data', 'data')), h('p', { class: 'side-foot' }, t('app.sidebarFoot')));
 }

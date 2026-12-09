@@ -1,6 +1,6 @@
 # Handoff — SIDEQUEST MVP (for owner review)
 
-Status: all nine MVP modules implemented and tested. First deploy done by the owner; **Sprint 6 (UI redesign + natural Malay terms) is in review** after owner feedback on the live site. Further deploys need owner approval.
+Status: all nine MVP modules implemented and tested. First deploy done by the owner; **Sprint 6 is a redesign prototype awaiting owner approval (see docs/DESIGN.md; the earlier teal/orange design in PR #18 was superseded by owner/Konah feedback)** after owner feedback on the live site. Further deploys need owner approval.
 
 ## Acceptance criteria (Issue #1) — evidence
 | # | Criterion | Status | Evidence |

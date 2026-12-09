@@ -82,7 +82,7 @@ export function validateSkill(input = {}) {
   if (evidenceNote.length > 300) errors.evidenceNote = 'tooLong';
   return {
     ok: Object.keys(errors).length === 0, errors,
-    value: { name, categoryId, customCategory: categoryId === 'custom' ? customCategory : '', proficiency, experienceYears: years, evidenceStatus, evidenceNote },
+    value: { name, categoryId, customCategory: categoryId === 'custom' ? customCategory : '', proficiency, experienceYears: years, evidenceStatus, evidenceNote, rated: input.rated !== false },
   };
 }
 

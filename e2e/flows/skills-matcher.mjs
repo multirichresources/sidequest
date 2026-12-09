@@ -15,32 +15,47 @@ export default async function (t) {
   await p.goto('./#/opportunities'); await p.waitForSelector('h1:has-text("Opportunity Matcher")');
   ok('needs scanner first', await p.locator('text=Lengkapkan Skill Scanner dulu').count() === 1);
   await p.goto('./#/skills'); await p.waitForSelector('h1:has-text("Skill Scanner")');
+  ok('wizard has 4 steps and opens at step 1 for an empty project', await p.locator('.wizard li').count() === 4 && (await p.locator('.wizard li.on button').innerText()).startsWith('1.'));
   ok('empty skills state', await p.locator('text=Belum ada skill').count() === 1);
-  // validation
-  await p.click('button:has-text("Tambah skill")'); await p.click('form.subform button[type=submit]');
-  ok('skill name error shown', await p.locator('.subform .field__error').count() >= 1);
-  // add skill 1 (self-reported)
-  await p.fill('.subform input[name=name]', 'Excel'); await p.selectOption('.subform select[name=categoryId]', 'administrative'); await p.selectOption('.subform select[name=proficiency]', '4');
-  await p.click('form.subform button[type=submit]'); await p.waitForSelector('li:has-text("Excel")');
-  // evidence-provided requires note
-  await p.click('button:has-text("Tambah skill")'); await p.fill('.subform input[name=name]', 'Penulisan'); await p.selectOption('.subform select[name=categoryId]', 'communication');
-  await p.selectOption('.subform select[name=evidenceStatus]', 'evidence-provided'); await p.click('form.subform button[type=submit]');
-  ok('evidence note required', await p.locator('.subform .field__error').count() >= 1);
-  await p.fill('.subform textarea[name=evidenceNote]', 'blog contoh sendiri'); await p.click('form.subform button[type=submit]'); await p.waitForSelector('li:has-text("Penulisan")');
-  // custom category
-  await p.click('button:has-text("Tambah skill")'); ok('custom field hidden by default', await p.locator('.subform input[name=customCategory]').isHidden());
-  await p.fill('.subform input[name=name]', 'Tuisyen matematik'); await p.selectOption('.subform select[name=categoryId]', 'custom');
-  ok('custom field shown', await p.locator('.subform input[name=customCategory]').isVisible());
-  await p.click('form.subform button[type=submit]'); ok('custom category name required', await p.locator('.subform .field__error').count() >= 1);
-  await p.fill('.subform input[name=customCategory]', 'Mengajar'); await p.click('form.subform button[type=submit]'); await p.waitForSelector('li:has-text("Tuisyen matematik")');
-  // matcher with insufficient work profile
+  ok('next step is disabled until a skill exists', await p.locator('button:has-text("Seterusnya: nilai skill")').isDisabled());
+  await p.click('button:has-text("Tambah skill")'); ok('empty skill name is rejected with a message', await p.locator('input[name=name][aria-invalid=true]').count() === 1);
+  await p.selectOption('select[name=presetCategory]', 'administrative'); await p.click('button.chip:has-text("Excel")'); await p.waitForSelector('li:has-text("Excel")');
+  ok('preset chip adds a skill and then shows as already added', await p.locator('button.chip:has-text("Excel")').isDisabled());
+  await p.selectOption('select[name=presetCategory]', 'communication'); await p.fill('input[name=name]', 'Penulisan'); await p.click('button:has-text("Tambah skill")'); await p.waitForSelector('li:has-text("Penulisan")');
+  await p.selectOption('select[name=presetCategory]', 'custom');
+  ok('custom category: name field shown, presets hidden', await p.locator('input[name=customCategory]').isVisible() && await p.locator('.preset-row').isHidden());
+  await p.fill('input[name=name]', 'Tuisyen matematik'); await p.click('button:has-text("Tambah skill")'); ok('custom category name is required', await p.locator('input[name=customCategory][aria-invalid=true]').count() === 1);
+  await p.fill('input[name=customCategory]', 'Mengajar'); await p.click('button:has-text("Tambah skill")'); await p.waitForSelector('li:has-text("Tuisyen matematik")');
+  await p.locator('li:has-text("Penulisan") button:has-text("Edit")').click(); await p.fill('.subform input[name=name]', 'Penulisan kreatif'); await p.click('.subform button[type=submit]'); await p.waitForSelector('li:has-text("Penulisan kreatif")');
+  ok('editing a skill name works', true);
+  await p.locator('li:has-text("Excel") button:has-text("Padam")').click(); await p.keyboard.press('Escape'); ok('cancel delete keeps the skill', await p.locator('li:has-text("Excel")').count() === 1);
+  // ---- step 2: rate ----
+  await p.click('button:has-text("Seterusnya: nilai skill")'); await p.waitForSelector('h2:has-text("Nilai setiap skill")');
+  ok('all three new skills are marked "Belum dinilai"', await p.locator('.tag:has-text("Belum dinilai")').count() === 3);
+  await p.click('button:has-text("Simpan penilaian")');
+  ok('saving without choosing a level is rejected and stays on the step', await p.locator('.skill-card .field__error[role=alert]').count() >= 1 && (await p.locator('.wizard li.on button').innerText()).startsWith('2.'));
+  await p.locator('.skill-card:has-text("Excel") .seg label').nth(3).click();
+  await p.locator('.skill-card:has-text("Penulisan") .seg label').nth(2).click();
+  await p.locator('.skill-card:has-text("Tuisyen") .seg label').nth(4).click();
+  ok('evidence note field is hidden until "Bukti diberi" is chosen', await p.locator('.skill-card:has-text("Penulisan") textarea').isHidden());
+  await p.selectOption('.skill-card:has-text("Penulisan") select', 'evidence-provided');
+  await p.click('button:has-text("Simpan penilaian")'); ok('"Bukti diberi" requires a note', await p.locator('.skill-card:has-text("Penulisan") textarea[aria-invalid=true]').count() === 1);
+  await p.fill('.skill-card:has-text("Penulisan") textarea', 'blog contoh sendiri'); await p.click('button:has-text("Simpan penilaian")'); await p.waitForSelector('input[name=hoursPerWeek]');
+  ok('ratings saved; wizard advances to work details', (await p.locator('.wizard li.on button').innerText()).startsWith('3.'));
+  // ---- matcher with an incomplete work profile ----
   await p.goto('./#/opportunities'); await p.waitForSelector('button:has-text("Jana idea")'); await p.click('button:has-text("Jana idea")');
   await p.waitForSelector('text=Maklumat belum cukup'); ok('insufficient data banner', true);
-  // work profile
+  // ---- step 3: work profile ----
   await p.goto('./#/skills'); await p.waitForSelector('button:has-text("Simpan butiran kerja")');
   await p.click('button:has-text("Simpan butiran kerja")'); ok('work profile errors', await p.locator('form:has(button:has-text("Simpan butiran kerja")) .field__error').count() >= 2);
   await p.fill('input[name=equipment]', 'komputer, telefon'); await p.fill('input[name=hoursPerWeek]', '8'); await p.selectOption('select[name=workMode]', 'online'); await p.fill('input[name=startingCapital]', '0');
-  await p.click('button:has-text("Simpan butiran kerja")'); await p.waitForTimeout(300);
+  await p.click('button:has-text("Simpan butiran kerja")'); await p.waitForSelector('svg.radar');
+  // ---- step 4: summary ----
+  ok('summary shows a radar chart (3 categories) with an accessible text label', await p.locator('svg.radar[role=img][aria-label*="penilaian sendiri"]').count() === 1);
+  ok('the same data is also shown as text bars', await p.locator('.bars li').count() === 3);
+  ok('summary says it is a self-assessment, not a test or demand', (await p.locator('main').innerText()).includes('bukan ujian'));
+  const top = await p.locator('.card:has(h2:has-text("Skill terkuat")) ol li').allInnerTexts();
+  ok('strongest skills are ranked by the user\'s own ratings (5 before 4)', top[0].includes('Tuisyen') && top[1].includes('Excel'));
   await p.goto('./#/opportunities'); await p.click('main p button.btn--primary'); await p.waitForSelector('.suggestion');
   const n = await p.locator('.suggestion').count(); ok(`suggestions 1..3 (got ${n})`, n >= 1 && n <= 3);
   ok('explanations + validation label', await p.locator('text=Kenapa sesuai').count() === n && await p.locator('text=Permintaan belum disahkan').count() >= n);
@@ -59,8 +74,8 @@ export default async function (t) {
   await p.reload(); await p.waitForSelector('h2:has-text("Idea sendiri saya")'); ok('persists after reload', true);
   await p.screenshot({ path: t.tmp + '/s2-mobile.png', fullPage: true });
   // dashboard progress + delete skill confirm
-  await p.goto('./#/dashboard'); ok('dashboard journey shows ≥2 steps done', await p.locator('.journey .done').count() >= 2);
-  await p.goto('./#/skills'); await p.locator('li:has-text("Excel") button:has-text("Padam")').click(); await p.keyboard.press('Escape'); ok('cancel delete keeps skill', await p.locator('li:has-text("Excel")').count() === 1);
+  await p.goto('./#/skills'); await p.click('.wizard button:has-text("1.")'); await p.locator('li:has-text("Excel") button:has-text("Padam")').click(); await p.keyboard.press('Escape'); ok('cancel delete keeps the skill', await p.locator('li:has-text("Excel")').count() === 1);
+  await p.goto('./#/dashboard'); ok('dashboard journey shows ≥2 steps done', await p.locator('.timeline .done').count() >= 2);
   // keyboard: tab reaches skip link first
   await p.goto('./'); await p.keyboard.press('Tab'); ok('skip link first tab stop', await p.evaluate(() => document.activeElement.className) === 'skip-link');
   // desktop

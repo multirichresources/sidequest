@@ -1,3 +1,4 @@
+import '@fontsource-variable/plus-jakarta-sans';
 import './styles/index.css';
 import { h } from './components/dom.js';
 import { topbar, sidebar, tabs, stepper } from './components/navigation.js';

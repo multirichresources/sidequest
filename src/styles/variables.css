@@ -1,16 +1,27 @@
-/* Design tokens — flat, friendly teal + orange accent. Text colours are tuned to pass WCAG AA (see tests/contrast.test.js). */
+/* SIDEQUEST design tokens — dark/premium. Charcoal layers, restrained violet accent (from the logo), gold only for the
+   single "next step" highlight. Every text pair is verified in tests/contrast.test.js and by axe-core. */
 :root {
-  --c-bg: #f0fdfa; --c-surface: #ffffff; --c-surface-2: #e6f7f3;
-  --c-text: #134e4a; --c-muted: #475569;
-  --c-primary: #0f766e; --c-primary-strong: #115e59; --c-primary-text: #ffffff;
-  --c-header: #134e4a; --c-header-text: #ffffff;
-  --c-accent: #c2410c; --c-accent-strong: #9a3412; --c-accent-text: #ffffff; --c-accent-soft: #fff1e6;
-  --c-border: #cfe8e3; --c-border-strong: #5b8a84;
-  --c-danger: #b91c1c; --c-danger-soft: #fee2e2; --c-danger-text: #7f1d1d;
-  --c-success: #047857; --c-success-soft: #d1fae5;
-  --c-info-bg: #e6f7f3; --c-focus: #1d4ed8;
+  color-scheme: dark;
+  /* surfaces (layered, darkest → lightest) */
+  --c-bg: #0d0f14; --c-bg-elev: #12151c; --c-surface: #171a22; --c-surface-2: #1e222c; --c-surface-3: #272c39;
+  --c-border: #2a3040; --c-border-strong: #6b7590;
+  /* text */
+  --c-text: #edeff5; --c-muted: #a6aec2;
+  /* violet = actions, links, selection */
+  --c-primary: #7c3aed; --c-primary-strong: #6d28d9; --c-primary-text: #ffffff;
+  --c-link: #b5a3fb; --c-primary-soft: #2a2152; --c-primary-soft-text: #cfc5fd;
+  /* gold = brand highlight (QUEST, next step) */
+  --c-gold: #fbbf24; --c-gold-strong: #f59e0b; --c-on-gold: #1a1300; --c-gold-soft: #2b2411; --c-gold-soft-text: #fcd679;
+  /* status */
+  --c-success: #34d399; --c-success-soft: #0f2e24; --c-success-solid: #047857;
+  --c-danger: #f87171; --c-danger-soft: #3b1618; --c-danger-solid: #dc2626;
+  --c-info: #60a5fa; --c-info-bg: #14233f;
+  --c-focus: #c4b5fd;
+  --c-navy: #0b1030; --c-blue: #3b82f6; --c-violet: #8b5cf6;
+  /* spacing / shape */
   --space-1: .25rem; --space-2: .5rem; --space-3: 1rem; --space-4: 1.5rem; --space-5: 2.5rem;
-  --radius: .75rem; --radius-lg: 1rem; --radius-pill: 999px;
-  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --tabs-h: 4rem; --sidebar-w: 16rem; --topbar-h: 3.5rem;
+  --radius: .75rem; --radius-lg: 1.125rem; --radius-pill: 999px;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 24px rgba(0, 0, 0, .25);
+  --font: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --tabs-h: 4.25rem; --sidebar-w: 17rem; --topbar-h: 3.5rem;
 }

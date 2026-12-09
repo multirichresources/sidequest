@@ -3,17 +3,23 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "SIDEQUEST — Skill-to-Customer System (mobile-first, local-only web app)",
+  "description": "SIDEQUEST \u2014 Skill-to-Customer System (mobile-first, local-only web app)",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "e2e": "vite build && node e2e/run.mjs",
+    "verify": "npm test && npm run build"
   },
   "devDependencies": {
+    "axe-core": "^4.14.1",
     "jsdom": "^31.0.1",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

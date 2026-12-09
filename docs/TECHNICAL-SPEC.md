@@ -20,3 +20,9 @@ Offer description is generated from user fields (editable; regeneration asks to 
 - `data/outreach.js` + `engines/prompt.js`: static BM guidance, channels with cautions (no scraping/bulk/automation advice), editable templates with `{placeholders}` (unfilled → visible `[placeholder]`), and copy-paste prompts built only from data the user already entered. No network calls. Employer-contract/conflict-of-interest reminder shown for salaried users.
 - Data page: export (marks `lastBackupAt`), import (5 MB cap → parse → validate → normalise → confirm dialog showing counts → replace), reset (dialog with typed confirmation `PADAM`), corrupted-data banner with raw download.
 - `confirmDialog({ requireText })` keeps the confirm button disabled until the word matches; focus trap includes the input.
+
+## Resilience (Sprint 5)
+- `resolveBackend()` probes localStorage; if it throws or is blocked the app uses an in-memory backend and `store.isPersistent()` is false (visible warning). 
+- `sanitizeProject()` runs on every load and import: unknown shapes are coerced or dropped, dropped items are counted and reported; valid data is returned unchanged.
+- `main.js` renders each page inside an error boundary (fallback page links to Data for export/reset), keeps `document.title` per page, moves focus to `<main>` only after in-app navigation, and re-reads storage on a `storage` event so another tab's changes are not overwritten.
+- Validation/storage/import return error **codes**; the UI translates them. Save failures are always reported as failures.

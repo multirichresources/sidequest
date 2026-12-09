@@ -1,2 +1,6 @@
 # Roadmap
-S1 Foundation (done) · S2 and S3 (merged) · S4 Customer workflow (in review) · S2 Skill intelligence · S3 Service creation · S4 Customer workflow & data management · S5 QA & release prep. See Issue #1 for detail and child issues.
+- S1 Foundation — merged · S2 Skill intelligence — merged · S3 Service creation — merged · S4 Customer workflow — merged
+- S5 QA & release preparation — in review (a11y, resilience, browser suite in repo, documentation, Pages path, handoff)
+- After owner approval: enable Pages, run the deploy workflow, smoke-check (docs/DEPLOYMENT.md).
+
+Post-MVP ideas (not committed): English UI, more catalogue entries from user feedback, manual screen-reader pass, Firefox/Safari CI runs, optional PDF export. Out of scope by decision: accounts, sync, paid AI, scraping/auto-messaging, payments.

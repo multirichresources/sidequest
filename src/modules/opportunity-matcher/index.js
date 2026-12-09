@@ -29,7 +29,7 @@ export function opportunityMatcherModule({ store }) {
       const profile = project.skills;
       const save = (opps, msgKey) => {
         const r = store.setModule(project.id, 'opportunities', opps);
-        if (!r.ok) { notify(r.saveError || t('common.saveFailed'), 'error'); return false; }
+        if (!r.ok) { notify(t('common.saveFailed'), 'error'); return false; }
         if (msgKey) notify(t(msgKey), 'success'); rerender(); return true;
       };
       const opps = project.opportunities ?? { generatedAt: null, insufficient: false, missing: [], suggestions: [] };

@@ -9,6 +9,7 @@ const now = () => new Date().toISOString();
 export function createStore(storage) {
   let data = emptySnapshot();
   let loadError = null;
+  let repaired = 0;
   const listeners = new Set();
 
   const persist = () => {
@@ -21,11 +22,14 @@ export function createStore(storage) {
     init() {
       const r = storage.load();
       data = r.data;
-      loadError = r.ok ? null : { message: r.error, corruptRaw: r.corruptRaw };
+      loadError = r.ok ? null : { code: r.code, message: r.error, corruptRaw: r.corruptRaw };
+      repaired = r.repaired ?? 0;
       return r;
     },
     get: () => data,
     getLoadError: () => loadError,
+    getRepaired: () => repaired,
+    isPersistent: () => storage.persistent !== false,
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     markBackup() { data.lastBackupAt = now(); return { ok: persist().ok }; },
     replace(snapshot) { data = snapshot; loadError = null; return persist(); },

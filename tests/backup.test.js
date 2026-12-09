@@ -39,10 +39,10 @@ describe('backup round trip', () => {
     expect(parseBackup(JSON.stringify({ app: 'sidequest', data: { schemaVersion: 99, profiles: [], projects: [] } })).ok).toBe(false);
   });
   it('normalises active pointers and defaults for hand-edited files', () => {
-    const n = normalizeSnapshot({ schemaVersion: 1, activeProfileId: 'nope', activeProjectId: 'nope', profiles: [{ id: 'a', name: 'A', evil: 'drop' }], projects: [{ id: 'p', profileId: 'a', name: 'P' }] });
+    const { data: n } = normalizeSnapshot({ schemaVersion: 1, activeProfileId: 'nope', activeProjectId: 'nope', profiles: [{ id: 'a', name: 'A', evil: 'drop' }], projects: [{ id: 'p', profileId: 'a', name: 'P' }] });
     expect(n.activeProfileId).toBe('a'); expect(n.activeProjectId).toBe('p'); expect(n.projects[0].leads).toEqual([]); expect(n.profiles[0].evil).toBeUndefined();
   });
-  it('empty snapshot has no active ids', () => { const n = normalizeSnapshot({ ...emptySnapshot() }); expect(n.activeProfileId).toBeNull(); });
+  it('empty snapshot has no active ids', () => { const { data: n } = normalizeSnapshot({ ...emptySnapshot() }); expect(n.activeProfileId).toBeNull(); });
 });
 
 describe('reset', () => {

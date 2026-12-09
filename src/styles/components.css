@@ -35,16 +35,22 @@ select { width: auto; }
 [hidden] { display: none !important; }
 .table { width: 100%; border-collapse: collapse; margin-bottom: var(--space-3); }
 .table th, .table td { text-align: left; padding: var(--space-2); border-bottom: 1px solid var(--c-border); }
-.table td { text-align: right; white-space: nowrap; }
+.table td { text-align: right; }
+@media (max-width: 30rem) { .table th, .table td { display: block; text-align: left; border-bottom: 0; } .table tr { display: block; border-bottom: 1px solid var(--c-border); padding: var(--space-1) 0; } }
 .check { display: flex; align-items: center; gap: var(--space-2); min-height: 2.75rem; }
 .check input { width: 1.25rem; height: 1.25rem; }
 fieldset { border: 1px solid var(--c-border); border-radius: var(--radius); margin: 0 0 var(--space-3); }
 textarea[readonly] { width: 100%; font: inherit; padding: var(--space-2); }
 .chip[aria-pressed="true"] { background: var(--c-primary); color: var(--c-primary-text); }
-.chip { min-height: 2.25rem; padding: 0 var(--space-2); font-size: .85rem; }
+.chip { min-height: 2.75rem; padding: 0 var(--space-2); font-size: .85rem; }
 .tag--warn { background: #fdecea; color: var(--c-danger); border: 1px solid var(--c-danger); margin-left: var(--space-2); }
 .channel { border-top: 1px solid var(--c-border); padding-top: var(--space-2); }
 .channel h3 { font-size: 1rem; margin: 0 0 var(--space-1); }
 .tpl { margin-bottom: var(--space-3); }
 .modal input[type="text"] { font: inherit; width: 100%; min-height: 2.75rem; padding: var(--space-2); }
 input[type="file"], input[type="date"] { font: inherit; }
+
+/* Long unbroken user text (URLs, names) must wrap instead of forcing horizontal scroll. */
+main, .modal, .toast { overflow-wrap: anywhere; }
+.tag { display: inline-block; max-width: 100%; }
+.list__item > div { min-width: 0; flex: 1 1 12rem; }

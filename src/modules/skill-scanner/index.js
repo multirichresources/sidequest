@@ -20,7 +20,7 @@ export function skillScannerModule({ store }) {
       const data = project.skills ?? emptyScanner();
       const save = (next, msgKey) => {
         const r = store.setModule(project.id, 'skills', next);
-        if (!r.ok) { notify(r.saveError || t('common.saveFailed'), 'error'); return false; }
+        if (!r.ok) { notify(t('common.saveFailed'), 'error'); return false; }
         notify(t(msgKey), 'success'); rerender(); return true;
       };
       root.append(h('p', null, t('scanner.intro')), banner(t('scanner.evidenceNotice'), 'info'));

@@ -1,0 +1,25 @@
+import { h } from './dom.js';
+
+// Accessible confirm dialog (focus moves in, Esc cancels, focus returns). Resolves true/false.
+export function confirmDialog({ title, message, confirmLabel = 'Confirm', danger = false }) {
+  return new Promise((resolve) => {
+    const previous = document.activeElement;
+    const done = (v) => { overlay.remove(); document.removeEventListener('keydown', onKey); previous?.focus?.(); resolve(v); };
+    const cancel = h('button', { type: 'button', class: 'btn', onClick: () => done(false) }, 'Cancel');
+    const ok = h('button', { type: 'button', class: `btn ${danger ? 'btn--danger' : 'btn--primary'}`, onClick: () => done(true) }, confirmLabel);
+    const overlay = h('div', { class: 'modal-overlay' },
+      h('div', { class: 'modal', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'modal-title', 'aria-describedby': 'modal-msg' },
+        h('h2', { id: 'modal-title' }, title), h('p', { id: 'modal-msg' }, message),
+        h('div', { class: 'modal__actions' }, cancel, ok)));
+    const onKey = (e) => {
+      if (e.key === 'Escape') done(false);
+      if (e.key === 'Tab') { // simple focus trap
+        const f = [cancel, ok]; const i = f.indexOf(document.activeElement);
+        e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    document.body.append(overlay);
+    cancel.focus();
+  });
+}

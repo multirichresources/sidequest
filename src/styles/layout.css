@@ -1,0 +1,31 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { font-size: 100%; }
+body { margin: 0; font-family: var(--font); background: var(--c-bg); color: var(--c-text); line-height: 1.5; }
+h1 { font-size: 1.5rem; margin: 0 0 var(--space-3); }
+h2 { font-size: 1.15rem; margin: 0 0 var(--space-2); }
+.topbar { display: flex; flex-direction: column; padding: var(--space-3); background: var(--c-primary); color: var(--c-primary-text); }
+.brand { font-weight: 800; letter-spacing: .08em; }
+.tagline { font-size: .85rem; opacity: .95; }
+main { padding: var(--space-3); padding-bottom: calc(var(--nav-h) + var(--space-4)); max-width: 52rem; outline: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip-link { position: absolute; left: -999px; top: 0; background: #fff; color: #000; padding: var(--space-2); z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* Mobile-first: bottom tab bar, horizontally scrollable */
+.nav { position: fixed; bottom: 0; left: 0; right: 0; height: var(--nav-h); background: var(--c-surface); border-top: 1px solid var(--c-border); overflow-x: auto; z-index: 10; }
+.nav ul { display: flex; list-style: none; margin: 0; padding: 0; height: 100%; }
+.nav li { flex: 1 0 auto; }
+.nav a { display: flex; align-items: center; justify-content: center; height: 100%; padding: 0 var(--space-3); color: var(--c-text); text-decoration: none; font-size: .85rem; white-space: nowrap; border-top: 3px solid transparent; }
+.nav a[aria-current="page"] { color: var(--c-primary); font-weight: 700; border-top-color: var(--c-primary); }
+.nav__soon { color: var(--c-muted); }
+
+@media (min-width: 48rem) {
+  body { display: grid; grid-template-columns: var(--nav-w) 1fr; grid-template-rows: auto 1fr; min-height: 100vh; }
+  #app { display: contents; }
+  .topbar { grid-column: 1 / -1; flex-direction: row; align-items: baseline; gap: var(--space-3); }
+  .nav { position: static; height: auto; grid-row: 2; border-top: 0; border-right: 1px solid var(--c-border); overflow: visible; }
+  .nav ul { flex-direction: column; }
+  .nav a { justify-content: flex-start; height: auto; padding: var(--space-3); border-top: 0; border-left: 3px solid transparent; }
+  .nav a[aria-current="page"] { border-left-color: var(--c-primary); }
+  main { grid-row: 2; padding-bottom: var(--space-4); }
+}

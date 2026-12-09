@@ -4,7 +4,7 @@
 
 SIDEQUEST is a workflow. It does **not** promise customers, sales or any income.
 
-> Status: **Sprint 2 (Skill intelligence)** — Skill Scanner, rules-based Opportunity Matcher, BM-first UI. Offer, Pricing, Portfolio, Client Finder and Tracker are placeholders. Specification and progress: Issue #1.
+> Status: **Sprint 3 (Service creation)** — Skill Scanner, Opportunity Matcher, Offer Builder, Pricing Calculator, Portfolio Builder (+HTML/text export), BM-first UI. Client Finder and Tracker are placeholders. Specification and progress: Issue #1.
 > UI language: Bahasa Melayu (texts in `src/i18n/ms.js`; add `en.js` for English later).
 
 ## Setup

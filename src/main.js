@@ -8,9 +8,9 @@ import { createRouter } from './core/router.js';
 import { dashboardModule } from './modules/dashboard/index.js';
 import { skillScannerModule } from './modules/skill-scanner/index.js';
 import { opportunityMatcherModule } from './modules/opportunity-matcher/index.js';
-import offer from './modules/offer-builder/index.js';
-import pricing from './modules/pricing/index.js';
-import portfolio from './modules/portfolio/index.js';
+import { offerBuilderModule } from './modules/offer-builder/index.js';
+import { pricingModule } from './modules/pricing/index.js';
+import { portfolioModule } from './modules/portfolio/index.js';
 import finder from './modules/client-finder/index.js';
 import tracker from './modules/client-tracker/index.js';
 
@@ -21,9 +21,9 @@ const modules = [
   { key: 'dashboard', ready: true },
   { key: 'skills', mod: skillScannerModule({ store }), ready: true, progress: (p) => p.skills?.skills?.length > 0 },
   { key: 'opportunities', mod: opportunityMatcherModule({ store }), ready: true, progress: (p) => p.opportunities?.suggestions?.length > 0 },
-  { key: 'offer', mod: offer, progress: (p) => p.offer },
-  { key: 'pricing', mod: pricing, progress: (p) => p.pricing },
-  { key: 'portfolio', mod: portfolio, progress: (p) => p.portfolio },
+  { key: 'offer', mod: offerBuilderModule({ store }), ready: true, progress: (p) => p.offer?.updatedAt },
+  { key: 'pricing', mod: pricingModule({ store }), ready: true, progress: (p) => p.pricing },
+  { key: 'portfolio', mod: portfolioModule({ store }), ready: true, progress: (p) => p.portfolio?.updatedAt },
   { key: 'finder', mod: finder },
   { key: 'tracker', mod: tracker, progress: (p) => p.leads?.length },
 ];

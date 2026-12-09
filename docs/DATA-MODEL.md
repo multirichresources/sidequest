@@ -16,3 +16,11 @@ project.opportunities = { generatedAt, insufficient, missing[], suggestions: [Su
 Suggestion = { id, source: engine|custom, serviceId|null, title, description, reasons[{key,params}], assumptions[], confidence: high|medium|low|null, score, notes, edited, selected }
 ```
 `evidence-provided` only means the user states evidence exists (a note is mandatory); the app never verifies it. Both payloads are additive (null before first use), so no schema migration was needed.
+
+## Sprint 3 payloads
+```
+project.offer = { serviceName, customer, problem, scope, deliverables[], turnaround, exclusions[], requirements[], description, updatedAt }
+project.pricing = { hoursPerJob, hourlyRate, jobsPerMonth, targetMarginPct, chosenPrice|'', expenses: [{ id, name, amount, kind: per-job|monthly }] }   // results are derived, never stored
+project.portfolio = { displayName, headline, summary, contact, skillIds[], includeOffer, sample: { title, brief, approach }, realWork: [{ id, title, description, consent: true }], updatedAt }
+```
+Sample work is always exported with the label "CONTOH ILUSTRASI". `realWork` needs a consent confirmation and is exported as self-reported (the app cannot verify it). All payloads are additive (null before first save); no migration.

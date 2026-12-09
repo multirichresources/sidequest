@@ -21,3 +21,7 @@ DEMO.projects[0].skills = { skills: [sk('d1', 'Excel', 'administrative', 5, 6, '
   equipment: ['komputer', 'telefon'], hoursPerWeek: 8, workMode: 'online', startingCapital: 150 };
 DEMO.projects[0].leads = [['Kedai Runcit Ali', 'contacted'], ['Butik Aira', 'replied'], ['Bakery Hana', 'interested'], ['Gerai Ahmad', 'new'], ['Kedai Buku Sari', 'negotiation'], ['Cafe Liyana', 'lost'], ['Kedai Kasut Daud', 'won']]
   .map(([name, status], i) => ({ id: 'dl' + i, name, contact: '', channel: '', status, notes: '', nextAction: '', nextActionDate: '', createdAt: 'x', updatedAt: 'x', closedAt: null, history: [] }));
+
+// Richer pricing/offer demo for design previews only.
+DEMO.projects[0].pricing.expenses = [{ id: 'e1', name: 'Canva Pro', amount: 50, kind: 'monthly', category: 'software' }, { id: 'e2', name: 'Grab ke kedai', amount: 12, kind: 'per-job', category: 'travel' }, { id: 'e3', name: 'Cetakan laporan', amount: 8, kind: 'per-job', category: 'material' }];
+DEMO.projects[0].offer = { serviceName: 'Spreadsheet & laporan untuk kedai kecil', customer: 'peniaga kecil yang masih rekod jualan dalam buku', problem: 'Rekod jualan dan stok bersepah, sukar nampak untung bulanan', scope: 'Susun data jualan dalam satu spreadsheet dan sediakan jadual ringkasan bulanan', deliverables: ['Fail Excel dengan formula', 'Panduan penggunaan 1 muka surat', 'Satu sesi penerangan 30 minit'], turnaround: '5 hari bekerja selepas data lengkap', exclusions: ['Perakaunan penuh dan cukai'], requirements: ['Data jualan 3 bulan terkini'], description: '', updatedAt: 'x' };

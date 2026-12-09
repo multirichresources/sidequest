@@ -10,6 +10,7 @@
 //   netReturnPerJob = price − expensesPerJob                  (what you keep, incl. your time)
 //   effectiveHourly = netReturnPerJob ÷ hoursPerJob
 //   monthlyNet      = netReturnPerJob × jobsPerMonth
+export const EXPENSE_CATEGORIES = ['material', 'travel', 'equipment', 'software', 'other'];
 const c = (rm) => Math.round(Number(rm) * 100);
 const rm = (sen) => sen / 100;
 
@@ -31,7 +32,18 @@ export function calculatePricing(input) {
   if (finalC < expensesC) warnings.push('belowExpenses');
   else if (finalC < baseC) warnings.push('belowTimeValue');
   const money = (v) => rm(v);
+  // Where the price goes: your time, each kind of direct cost, the shared monthly costs, and what is left as profit.
+  // For a price at or above base cost the parts add up exactly to the price; below base cost there is no profit
+  // and `shortfall` says by how much the price misses the base cost.
+  const byCategory = Object.fromEntries(EXPENSE_CATEGORIES.map((k) => [k, expenses.filter((e) => e.kind === 'per-job' && (EXPENSE_CATEGORIES.includes(e.category) ? e.category : 'other') === k).reduce((a, e) => a + c(e.amount), 0)]));
+  const composition = [
+    { key: 'timeValue', value: money(timeValueC) },
+    ...EXPENSE_CATEGORIES.map((k) => ({ key: k, value: money(byCategory[k]) })),
+    { key: 'overhead', value: money(overheadC) },
+    { key: 'profit', value: money(Math.max(0, finalC - baseC)) },
+  ].filter((x) => x.value > 0);
   return {
+    composition, shortfall: money(Math.max(0, baseC - finalC)),
     timeValue: money(timeValueC), directCosts: money(directC), overheadPerJob: money(overheadC), expensesPerJob: money(expensesC),
     baseCost: money(baseC), proposedPrice: money(proposedC), finalPrice: money(finalC), usingChosenPrice: hasChosen,
     netReturnPerJob: money(netC), effectiveHourly: hours > 0 ? Math.round(netC / hours) / 100 : 0, monthlyNet: money(netC * jobs),

@@ -2,17 +2,19 @@ import { h } from '../../components/dom.js';
 import { card, emptyState, banner, accordion } from '../../components/cards.js';
 import { field } from '../../components/forms.js';
 import { errText } from '../../components/errors.js';
-import { notify } from '../../components/notifications.js';
+import { stackedBar } from '../../components/charts.js';
 import { t } from '../../i18n/index.js';
 import { uid } from '../../core/id.js';
 import { validatePricingInput, validateExpense } from '../../core/validation.js';
-import { calculatePricing } from '../../engines/pricing.js';
+import { calculatePricing, EXPENSE_CATEGORIES } from '../../engines/pricing.js';
 import { noProjectCard, saveModule } from '../shared.js';
 
 export const rmFmt = (n) => {
   const v = Number(n);
   return `${v < 0 ? '-' : ''}RM${Math.abs(v).toLocaleString('ms-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
+const COMP_COLORS = { timeValue: '#8b5cf6', material: '#60a5fa', travel: '#22d3ee', equipment: '#f472b6', software: '#fb923c', other: '#94a3b8', overhead: '#6b7590', profit: '#34d399' };
+const compLabel = (key) => (EXPENSE_CATEGORIES.includes(key) ? t('pricing.cat.' + key) : t('pricing.comp.' + key));
 
 export function pricingModule({ store }) {
   return {
@@ -30,47 +32,64 @@ export function pricingModule({ store }) {
         targetMarginPct: field({ label: t('pricing.margin'), name: 'targetMarginPct', type: 'number', value: p.targetMarginPct, required: true, hint: t('pricing.marginHint'), attrs: { min: 0, max: 90, step: 'any', inputmode: 'decimal' } }),
         chosenPrice: field({ label: t('pricing.chosen'), name: 'chosenPrice', type: 'number', value: p.chosenPrice, hint: t('pricing.chosenHint'), attrs: { min: 0, step: 'any', inputmode: 'decimal' } }),
       };
+      const read = () => ({ ...Object.fromEntries(Object.entries(f).map(([k, x]) => [k, x.control.value])), expenses: p.expenses });
+
+      // ---- live result panel (recalculates while typing; nothing is saved until "Simpan nombor") ----
+      const result = h('div'); const live = h('p', { class: 'sr-only', 'aria-live': 'polite' });
+      const liveBar = h('div', { class: 'live-bar', 'aria-hidden': 'true' }, h('span', null, t('pricing.proposed')), h('strong', null, '—'));
+      let timer;
+      const draw = () => {
+        const v = validatePricingInput(read());
+        if (!v.ok) { result.replaceChildren(h('p', { class: 'muted' }, t('pricing.emptyResult'))); liveBar.lastChild.textContent = '—'; return; }
+        const r = calculatePricing(v.value);
+        liveBar.firstChild.textContent = r.usingChosenPrice ? t('pricing.finalPrice') : t('pricing.proposed'); liveBar.lastChild.textContent = rmFmt(r.finalPrice);
+        const stat = (label, val) => h('div', { class: 'stat' }, h('span', null, label), h('strong', null, rmFmt(val)));
+        const warnings = r.warnings.map((w) => { const b = banner(t('pricing.warn.' + w), 'error'); b.removeAttribute('role'); return b; });
+        if (r.shortfall > 0) { const b = banner(t('pricing.shortfall', { n: r.shortfall.toFixed(2) }), 'error'); b.removeAttribute('role'); warnings.push(b); }
+        const segs = r.composition.map((x) => ({ key: x.key, label: compLabel(x.key), value: x.value, color: COMP_COLORS[x.key] }));
+        result.replaceChildren(...warnings,
+          h('div', { class: 'price-hero' }, h('span', null, r.usingChosenPrice ? t('pricing.finalPrice') : t('pricing.proposed')), h('div', { class: 'big' }, rmFmt(r.finalPrice)),
+            r.usingChosenPrice ? h('span', { class: 'muted' }, `${t('pricing.proposed')}: ${rmFmt(r.proposedPrice)}`) : null),
+          h('h3', null, t('pricing.compTitle')), stackedBar(segs, { label: t('pricing.compLabel', { items: segs.map((x) => `${x.label} ${rmFmt(x.value)}`).join(', ') }), format: rmFmt }),
+          h('div', { class: 'stat-grid' }, stat(t('pricing.net'), r.netReturnPerJob), stat(t('pricing.effective'), r.effectiveHourly), stat(t('pricing.monthly'), r.monthlyNet), stat(t('pricing.breakEven'), r.breakEvenPrice)),
+          banner(t('pricing.disclaimer'), 'info'),
+          accordion(t('pricing.formulas'), h('ol', null, r.steps.map((s) => h('li', null, `${t('pricing.step.' + s.key, s.params)} = ${rmFmt(s.value)}`))), { open: true, iconName: 'pricing' }));
+        clearTimeout(timer); timer = setTimeout(() => { live.textContent = t('pricing.liveSummary', { price: rmFmt(r.finalPrice) }); }, 700);
+      };
+      Object.values(f).forEach((x) => x.control.addEventListener('input', draw));
+
       const inputsForm = h('form', { novalidate: true, onSubmit: (e) => {
         e.preventDefault();
-        const r = validatePricingInput({ ...Object.fromEntries(Object.entries(f).map(([k, x]) => [k, x.control.value])), expenses: p.expenses });
+        const r = validatePricingInput(read());
         Object.entries(f).forEach(([k, x]) => x.setError(errText(r.errors[k])));
         if (!r.ok) return f[Object.keys(r.errors)[0]].control.focus();
         saveModule(store, project, 'pricing', r.value, { rerender, msgKey: 'pricing.saved' }); } },
+        liveBar, h('p', { class: 'muted' }, t('pricing.live')),
         h('div', { class: 'field-grid field-grid--2' }, ...Object.values(f).map((x) => x.el)), h('button', { class: 'btn btn--primary', type: 'submit' }, t('pricing.calculate')));
-      root.append(card(t('pricing.inputs'), inputsForm));
 
-      // expenses (saved straight to the project; recalculated on render)
+      // ---- expenses (saved straight to the project) ----
       const setExpenses = (expenses, msg) => saveModule(store, project, 'pricing', { ...p, expenses }, { rerender, msgKey: msg });
       const ef = {
         name: field({ label: t('pricing.expName'), name: 'expName', required: true }),
         amount: field({ label: t('pricing.expAmount'), name: 'expAmount', type: 'number', required: true, attrs: { min: 0, step: 'any', inputmode: 'decimal' } }),
+        category: field({ label: t('pricing.expCategory'), name: 'expCategory', value: 'material', options: EXPENSE_CATEGORIES.map((k) => ({ value: k, label: t('pricing.cat.' + k) })) }),
         kind: field({ label: t('pricing.expKind'), name: 'expKind', value: 'per-job', options: ['per-job', 'monthly'].map((k) => ({ value: k, label: t('pricing.kind.' + k) })) }),
       };
       const list = p.expenses.length === 0 ? emptyState(t('pricing.noExpenses'), t('pricing.noExpensesText'))
-        : h('ul', { class: 'list' }, p.expenses.map((x) => h('li', { class: 'list__item' }, h('span', null, `${x.name} — ${rmFmt(x.amount)} (${t('pricing.kind.' + x.kind)})`),
+        : h('ul', { class: 'list' }, p.expenses.map((x) => h('li', { class: 'list__item' }, h('div', null, h('strong', null, x.name), h('span', { class: 'tag tag--muted' }, t('pricing.cat.' + (x.category || 'other'))), h('p', { class: 'muted' }, `${rmFmt(x.amount)} · ${t('pricing.kind.' + x.kind)}`)),
             h('button', { class: 'btn btn--danger', type: 'button', onClick: () => setExpenses(p.expenses.filter((y) => y.id !== x.id), 'pricing.expenseRemoved') }, t('common.delete')))));
       const expForm = h('form', { class: 'subform', novalidate: true, onSubmit: (e) => {
         e.preventDefault();
-        const r = validateExpense({ name: ef.name.control.value, amount: ef.amount.control.value, kind: ef.kind.control.value });
+        const r = validateExpense({ name: ef.name.control.value, amount: ef.amount.control.value, kind: ef.kind.control.value, category: ef.category.control.value });
         Object.entries(ef).forEach(([k, x]) => x.setError(errText(r.errors[k])));
         if (!r.ok) return ef[Object.keys(r.errors)[0]].control.focus();
         setExpenses([...p.expenses, { id: uid('exp'), ...r.value }], 'pricing.expenseSaved'); } },
-        ...Object.values(ef).map((x) => x.el), h('button', { class: 'btn', type: 'submit' }, t('pricing.addExpense')));
-      root.append(card(t('pricing.expenses'), list, expForm));
+        h('div', { class: 'field-grid field-grid--2' }, ef.name.el, ef.amount.el, ef.category.el, ef.kind.el), h('button', { class: 'btn', type: 'submit' }, t('pricing.addExpense')));
 
-      // result
-      const v = validatePricingInput(p);
-      if (project.pricing && v.ok) {
-        const r = calculatePricing(v.value);
-        const stat = (label, val) => h('div', { class: 'stat' }, h('span', null, label), h('strong', null, rmFmt(val)));
-        root.append(card(t('pricing.result'),
-          ...r.warnings.map((w) => banner(t('pricing.warn.' + w), 'error')),
-          h('div', { class: 'price-hero' }, h('span', null, r.usingChosenPrice ? t('pricing.finalPrice') : t('pricing.proposed')), h('div', { class: 'big' }, rmFmt(r.finalPrice)),
-            r.usingChosenPrice ? h('span', { class: 'muted' }, `${t('pricing.proposed')}: ${rmFmt(r.proposedPrice)}`) : null),
-          h('div', { class: 'stat-grid' }, stat(t('pricing.net'), r.netReturnPerJob), stat(t('pricing.effective'), r.effectiveHourly), stat(t('pricing.monthly'), r.monthlyNet), stat(t('pricing.breakEven'), r.breakEvenPrice)),
-          banner(t('pricing.disclaimer'), 'info')));
-        root.append(accordion(t('pricing.formulas'), h('ol', null, r.steps.map((s) => h('li', null, `${t('pricing.step.' + s.key, s.params)} = ${rmFmt(s.value)}`))), { open: true, iconName: 'pricing' }));
-      }
+      root.append(h('div', { class: 'workspace' },
+        h('div', { class: 'workspace__main' }, card(t('pricing.sectionTime'), inputsForm), card(t('pricing.expenses'), list, expForm)),
+        h('aside', { class: 'workspace__side', 'aria-label': t('pricing.result') }, h('div', { class: 'card card--raised result-panel' }, h('h2', { class: 'card__title' }, t('pricing.result')), live, result))));
+      draw();
       return root;
     },
   };

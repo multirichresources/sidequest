@@ -61,7 +61,7 @@ export default async function (t) {
     await p.keyboard.press('Escape'); await p.waitForSelector('.modal', { state: 'detached' });
     ok('Esc closes dialog and returns focus to the trigger', await p.evaluate(() => document.activeElement.textContent) === 'Padam');
     // form errors are announced and tied to the field
-    await p.goto(t.base + 'offer'); await p.waitForSelector('h1'); await p.fill('input[name=serviceName]', ''); await p.click('button:has-text("Simpan tawaran")');
+    await p.goto(t.base + 'pricing'); await p.waitForSelector('h1'); await p.fill('input[name=hoursPerJob]', ''); await p.click('button:has-text("Simpan nombor")');
     ok('invalid field has aria-invalid, an alert message and receives focus', await p.evaluate(() => { const a = document.activeElement; return a.getAttribute('aria-invalid') === 'true' && !!document.getElementById(a.getAttribute('aria-describedby'))?.getAttribute('role'); }));
     await ctx.close();
   }

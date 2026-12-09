@@ -80,3 +80,29 @@ describe('money formatting', () => {
     expect(rmFmt(75)).toBe('RM75.00'); expect(rmFmt(-1)).toBe('-RM1.00'); expect(rmFmt(1234.5)).toMatch(/^RM1.?234[.,]50$/);
   });
 });
+
+import { EXPENSE_CATEGORIES } from '../src/engines/pricing.js';
+describe('cost composition (where the price goes)', () => {
+  const exp = [{ kind: 'per-job', amount: 10, category: 'material' }, { kind: 'per-job', amount: 5.5, category: 'travel' }, { kind: 'per-job', amount: 2 }, { kind: 'monthly', amount: 50 }];
+  const sum = (r) => Math.round(r.composition.reduce((a, x) => a + x.value * 100, 0)) / 100;
+  it('adds up exactly to the price when the price covers base cost', () => {
+    const r = calculatePricing({ ...base, expenses: exp }); expect(sum(r)).toBe(r.finalPrice); expect(r.shortfall).toBe(0);
+    const r2 = calculatePricing({ ...base, expenses: exp, chosenPrice: 200 }); expect(sum(r2)).toBe(200);
+  });
+  it('splits direct costs by category (missing/unknown → other), shares monthly costs, and shows profit', () => {
+    const r = calculatePricing({ ...base, expenses: exp }); const by = Object.fromEntries(r.composition.map((x) => [x.key, x.value]));
+    expect(by.material).toBe(10); expect(by.travel).toBe(5.5); expect(by.other).toBe(2); expect(by.overhead).toBe(5); expect(by.timeValue).toBe(60);
+    expect(by.profit).toBeCloseTo(r.finalPrice - r.baseCost, 2); expect(by.equipment).toBeUndefined();
+    expect(calculatePricing({ ...base, expenses: [{ kind: 'per-job', amount: 3, category: 'bogus' }] }).composition.find((x) => x.key === 'other').value).toBe(3);
+  });
+  it('below base cost: no profit segment and the shortfall is reported', () => {
+    const r = calculatePricing({ ...base, expenses: exp, chosenPrice: 50 });
+    expect(r.composition.some((x) => x.key === 'profit')).toBe(false); expect(r.shortfall).toBeCloseTo(r.baseCost - 50, 2);
+  });
+  it('validates the expense category (default other)', () => {
+    expect(validateExpense({ name: 'x', amount: 1, kind: 'per-job' }).value.category).toBe('other');
+    expect(validateExpense({ name: 'x', amount: 1, kind: 'per-job', category: 'travel' }).ok).toBe(true);
+    expect(validateExpense({ name: 'x', amount: 1, kind: 'per-job', category: 'drugs' }).errors.category).toBe('required');
+    expect(EXPENSE_CATEGORIES).toHaveLength(5);
+  });
+});

@@ -139,7 +139,9 @@ export function validateExpense(input = {}) {
   if (input.amount === '' || input.amount == null) errors.amount = 'required';
   else if (!Number.isFinite(amount) || amount < 0 || amount > 10000000) errors.amount = 'range';
   if (!['per-job', 'monthly'].includes(input.kind)) errors.kind = 'required';
-  return { ok: Object.keys(errors).length === 0, errors, value: { name, amount, kind: input.kind } };
+  const category = input.category == null || input.category === '' ? 'other' : input.category;
+  if (!['material', 'travel', 'equipment', 'software', 'other'].includes(category)) errors.category = 'required';
+  return { ok: Object.keys(errors).length === 0, errors, value: { name, amount, kind: input.kind, category } };
 }
 
 export function validatePricingInput(input = {}) {

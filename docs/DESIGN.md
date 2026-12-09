@@ -1,6 +1,6 @@
 # Design system — dark/premium (Sprint 6, prototype)
 
-Status: **rollout in progress** — owner approved the direction and logo (Issue #17). Redesigned so far: Dashboard, Skill Scanner (live), and in review: Opportunity Matcher, Client Tracker. Other modules inherit the tokens and are not yet individually redesigned.
+Status: **rollout in progress** — owner approved the direction and logo (Issue #17). Redesigned so far: Dashboard, Skill Scanner, Opportunity Matcher, Client Tracker (live); in review: Pricing Calculator, Offer Builder. Other modules inherit the tokens and are not yet individually redesigned.
 
 Direction (owner brief, Issue #17): premium modern SaaS, dark charcoal layers, restrained **violet** accent taken from the approved logo, **gold** only for the single next-step highlight, product-first (a skill-to-customer workbench — not a chat UI, no AI sparkles/glow, no invented metrics).
 
@@ -27,3 +27,7 @@ Malay, short and natural; module/menu names are the spec's English names; status
 ## Rollout batch 1 (in review)
 - **Opportunity Matcher**: ideas are comparable cards in a responsive grid — title, fit meter (score out of 100), the two main reasons, the always-visible "demand unverified" label, and a details section with the **score formula** (five parts: skills 50, free time 15, work mode 10, equipment 15, capital 10 — shown as points/max and summing to the score), all reasons, assumptions, typical tasks/customers. Choosing an idea reveals the single gold CTA into the Offer Builder, which pre-fills the service name. Custom ideas stay as cards without a fit score (none is invented).
 - **Client Tracker**: visual **pipeline board** with one column per official status (New Lead … Lost), counts, overdue marking and lead cards (next action, notes). Status changes use the menu on each card — no drag-and-drop — so the board works with keyboard and touch; the scrollable board is focusable and labelled. A List view with status filters is kept.
+
+## Rollout batch 2 (in review)
+- **Pricing Calculator**: two-pane workspace — inputs and expenses on the left, a **live result panel** on the right (recalculates while typing; nothing is saved until "Simpan nombor"). Expenses have a category (material, travel, equipment, software, other). The result shows the price, a **cost-composition bar** ("where the price goes": your time value, each direct-cost category, shared monthly costs, and the surplus) with a text legend, the four key figures, warnings (below base cost, below expenses, shortfall in RM), the disclaimer and the 9 formula steps. Composition parts add up exactly to the price (tested); below base cost there is no profit segment.
+- **Offer Builder**: workspace with a **step rail** (4 steps with ticks), the open step's form, and a **live preview** of the offer (or the list of what is still missing). The draft is saved to the project on every step change, so nothing typed is lost; the offer counts as done on the dashboard only when all required fields are present. A complete offer reveals the single gold CTA to Pricing.

@@ -235,3 +235,40 @@ main, .modal, .toast { overflow-wrap: anywhere; }
 
 p.muted + .cards-grid { margin-top: var(--space-3); }
 .board:focus-visible { outline-offset: 0; }
+
+/* ---------- two-pane workspace (inputs left, live result right) ---------- */
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); align-items: start; }
+@media (min-width: 64rem) { .workspace { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } .workspace__side { position: sticky; top: var(--space-3); } }
+.result-panel { margin-bottom: 0; }
+.stack__bar { display: flex; height: 1rem; border-radius: var(--radius-pill); overflow: hidden; background: var(--c-surface-3); margin: var(--space-2) 0; }
+.stack__bar span { display: block; height: 100%; }
+.stack__legend { margin-bottom: var(--space-3); }
+.stack__legend li span { flex: 1; min-width: 0; }
+
+/* ---------- step rail (workspace with step navigation on the left) ---------- */
+.workspace--rail { grid-template-columns: minmax(0, 1fr); }
+.rail { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-2); overflow-x: auto; position: relative; }
+.rail li { flex: 1 0 auto; }
+.rail button { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 2.75rem; padding: 0 .9rem; background: var(--c-surface); border: 1.5px solid var(--c-border-strong); border-radius: var(--radius-pill); color: var(--c-text); font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; white-space: nowrap; text-align: left; }
+.rail__num { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--c-surface-3); font-size: .75rem; flex: none; }
+.rail .on button { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-primary-text); }
+.rail .on .rail__num { background: #fff; color: var(--c-primary-strong); }
+.rail .ok .rail__num { background: var(--c-success-solid); color: #fff; }
+.offer-preview { white-space: pre-wrap; font-family: var(--font); font-size: .95rem; margin: 0; color: var(--c-text); overflow-wrap: anywhere; }
+@media (min-width: 64rem) {
+  .workspace--rail { grid-template-columns: 14rem minmax(0, 1fr) minmax(0, .9fr); }
+  .workspace--rail .rail { flex-direction: column; }
+  .workspace--rail .rail button { border-radius: var(--radius); white-space: normal; }
+  .workspace--rail .workspace__rail { position: sticky; top: var(--space-3); }
+  .workspace--rail .workspace__side { position: sticky; top: var(--space-3); }
+}
+@media (min-width: 48rem) and (max-width: 63.99rem) { .workspace--rail { grid-template-columns: minmax(0, 1fr); } }
+
+/* two-column field rows: labels stretch so the inputs line up even when one label wraps */
+.field-grid--2 .field { display: flex; flex-direction: column; }
+.field-grid--2 .field > label { flex: 1 0 auto; display: flex; align-items: flex-end; gap: .25em; }
+
+/* mobile: the result is far below the inputs, so a sticky bar keeps the live price in view */
+.live-bar { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); margin: 0 calc(-1 * var(--space-2)) var(--space-3); padding: .6rem var(--space-3); background: var(--c-surface-3); border: 1px solid var(--c-border-strong); border-radius: var(--radius); }
+.live-bar strong { font-size: 1.15rem; color: var(--c-gold-soft-text); }
+@media (min-width: 64rem) { .live-bar { display: none; } }

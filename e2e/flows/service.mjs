@@ -15,28 +15,49 @@ export default async function (t) {
   await p.reload();
   await p.goto(U + 'opportunities'); await p.click('main p button.btn--primary'); await p.waitForSelector('.suggestion'); await p.locator('.suggestion').first().locator('button:has-text("Pilih idea ini")').click(); await p.waitForTimeout(200);
   const chosen = await p.locator('.suggestion:has(.tag:has-text("Dipilih")) h2').innerText();
-  // ---- Offer
+  // ---- Offer (stepped workspace: rail + live preview, draft saved on every step change)
   await p.goto(U + 'offer'); await p.waitForSelector('h1:has-text("Offer Builder")');
   ok('offer prefilled from chosen idea', (await p.inputValue('input[name=serviceName]')) === chosen);
-  await p.click('button:has-text("Simpan tawaran")'); ok('offer validation errors', await p.locator('main .field__error').count() >= 4);
-  await p.fill('input[name=customer]', 'peniaga kecil'); await p.fill('textarea[name=problem]', 'Rekod bersepah'); await p.fill('textarea[name=scope]', 'Susun data'); await p.fill('textarea[name=deliverables]', 'Fail Excel\nPanduan'); await p.fill('input[name=turnaround]', '3 hari');
+  ok('rail has 4 steps; step 1 is open', await p.locator('.rail li').count() === 4 && (await p.locator('.rail li.on button').innerText()).includes('Untuk siapa'));
+  ok('preview lists what is still missing', (await p.locator('aside').innerText()).includes('Masih kurang') && (await p.locator('aside').innerText()).includes('pelanggan sasaran'));
+  await p.click('.rail button:has-text("Penerangan")'); await p.click('button:has-text("Simpan tawaran")');
+  ok('saving an incomplete offer explains what is missing and offers jump-to-step buttons', await p.locator('.banner--error:has-text("Belum lengkap")').count() === 1 && await p.locator('button:has-text("Ke langkah")').count() >= 1);
+  await p.click('.rail button:has-text("Untuk siapa")'); await p.waitForSelector('input[name=customer]');
+  ok('going back keeps the draft (service name saved)', (await p.inputValue('input[name=serviceName]')) === chosen);
+  await p.fill('input[name=customer]', 'peniaga kecil'); await p.fill('textarea[name=problem]', 'Rekod bersepah');
+  ok('live preview updates as you type (customer no longer missing)', !(await p.locator('aside').innerText()).includes('pelanggan sasaran'));
+  await p.click('button:has-text("Simpan & seterusnya")'); await p.waitForSelector('textarea[name=scope]');
+  await p.fill('textarea[name=scope]', 'Susun data'); await p.fill('textarea[name=deliverables]', 'Fail Excel\nPanduan'); await p.click('button:has-text("Simpan & seterusnya")'); await p.waitForSelector('input[name=turnaround]');
+  await p.fill('input[name=turnaround]', '3 hari'); await p.click('button:has-text("Simpan & seterusnya")'); await p.waitForSelector('textarea[name=description]');
+  ok('once required fields are filled the preview shows the offer text', (await p.locator('.offer-preview').innerText()).includes('peniaga kecil'));
   await p.click('button:has-text("Jana penerangan")'); ok('description generated', (await p.inputValue('textarea[name=description]')).includes('peniaga kecil'));
   await p.fill('textarea[name=description]', 'Penerangan saya sendiri'); await p.click('button:has-text("Jana penerangan")'); await p.waitForSelector('.modal'); await p.keyboard.press('Escape');
   ok('regenerate asks confirmation, cancel keeps edit', (await p.inputValue('textarea[name=description]')) === 'Penerangan saya sendiri');
-  await p.click('button:has-text("Simpan tawaran")'); await p.waitForSelector('text=Tawaran lengkap'); await p.reload(); await p.waitForSelector('input[name=customer]');
-  ok('offer persists after reload', (await p.inputValue('input[name=customer]')) === 'peniaga kecil' && (await p.inputValue('textarea[name=description]')) === 'Penerangan saya sendiri');
-  // ---- Pricing
+  await p.click('button:has-text("Simpan tawaran")'); await p.waitForSelector('text=Tawaran lengkap');
+  ok('complete offer shows the single gold CTA to Pricing', await p.locator('main a.btn--accent:has-text("Seterusnya: Pricing")').count() === 1);
+  await p.reload(); await p.waitForSelector('textarea[name=description]');
+  ok('offer persists after reload', (await p.inputValue('textarea[name=description]')) === 'Penerangan saya sendiri');
+  await p.click('.rail button:has-text("Untuk siapa")'); await p.waitForSelector('input[name=customer]'); ok('earlier steps persisted too', (await p.inputValue('input[name=customer]')) === 'peniaga kecil');
+  // ---- Pricing (live two-pane calculator)
   await p.goto(U + 'pricing'); await p.waitForSelector('h1:has-text("Pricing Calculator")');
-  await p.click('button:has-text("Kira & simpan")'); ok('pricing validation', await p.locator('main .field__error').count() >= 4);
+  ok('empty state explains what to fill in', (await p.locator('.result-panel').innerText()).includes('Isi jam kerja'));
+  await p.click('button:has-text("Simpan nombor")'); ok('pricing validation', await p.locator('main .field__error').count() >= 4);
   await p.fill('input[name=hoursPerJob]', '2'); await p.fill('input[name=hourlyRate]', '30'); await p.fill('input[name=jobsPerMonth]', '10'); await p.fill('input[name=targetMarginPct]', '20');
-  await p.click('button:has-text("Kira & simpan")'); await p.waitForSelector('.price-hero');
+  await p.waitForSelector('.price-hero');
+  ok('result appears live while typing, before saving', (await p.locator('.result-panel').innerText()).includes('RM75.00') && (await p.evaluate(() => localStorage.getItem('sidequest:v1')).then((x) => !JSON.parse(x).projects[0].pricing)));
+  ok('on a phone a sticky bar keeps the live price in view', (await p.locator('.live-bar strong').innerText()) === 'RM75.00' && await p.locator('.live-bar').isVisible());
+  await p.click('button:has-text("Simpan nombor")'); await p.waitForSelector('.toast--success');
   ok('proposed price RM75.00', (await p.locator('main').innerText()).includes('RM75.00'));
   ok('formulas shown', await p.locator('.acc__body ol li').count() === 9);
+  ok('cost composition: time value + surplus, adding up to the price', (await p.locator('.stack__legend li').allInnerTexts()).join('|').includes('Nilai masa anda') && (await p.locator('.stack__bar[role=img]').getAttribute('aria-label')).includes('Lebihan'));
   await p.fill('input[name=expName]', 'Canva'); await p.fill('input[name=expAmount]', '50'); await p.selectOption('select[name=expKind]', 'monthly'); await p.click('button:has-text("Tambah perbelanjaan")'); await p.waitForSelector('li:has-text("Canva")');
   ok('overhead included: RM80.00 proposed → (60+5)/0.8 = RM81.25', (await p.locator('main').innerText()).includes('RM81.25'));
-  await p.fill('input[name=chosenPrice]', '4'); await p.click('button:has-text("Kira & simpan")'); await p.waitForSelector('.banner--error');
-  ok('loss warning at RM4', (await p.locator('.banner--error').innerText()).includes('tak cukup'));
-  await p.fill('input[name=hoursPerJob]', '-1'); await p.click('button:has-text("Kira & simpan")'); ok('negative hours rejected', await p.locator('input[name=hoursPerJob][aria-invalid=true]').count() === 1);
+  await p.fill('input[name=expName]', 'Grab'); await p.fill('input[name=expAmount]', '12'); await p.selectOption('select[name=expCategory]', 'travel'); await p.selectOption('select[name=expKind]', 'per-job'); await p.click('button:has-text("Tambah perbelanjaan")'); await p.waitForSelector('li:has-text("Grab")');
+  ok('per-job expense appears in the composition under its category', (await p.locator('.stack__legend li').allInnerTexts()).join('|').includes('Perjalanan') && (await p.locator('.stack__legend li').allInnerTexts()).join('|').includes('Kos bulanan'));
+  await p.fill('input[name=chosenPrice]', '4'); await p.waitForSelector('.banner--error');
+  ok('loss warning at RM4 (live)', (await p.locator('.banner--error').first().innerText()).includes('tak cukup'));
+  ok('a shortfall against base cost is stated', (await p.locator('.result-panel').innerText()).includes('kurang RM'));
+  await p.fill('input[name=hoursPerJob]', '-1'); await p.click('button:has-text("Simpan nombor")'); ok('negative hours rejected', await p.locator('input[name=hoursPerJob][aria-invalid=true]').count() === 1);
   // ---- Portfolio
   await p.goto(U + 'portfolio'); await p.waitForSelector('h1:has-text("Portfolio Builder")');
   ok('export blocked until saved', await p.locator('text=Isi nama paparan').count() === 1);

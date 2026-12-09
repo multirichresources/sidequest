@@ -27,3 +27,19 @@ export function progressRing(done, total, { label = '' } = {}) {
     el('circle', { cx: 44, cy: 44, r, fill: 'none', stroke: 'var(--c-violet)', 'stroke-width': 8, 'stroke-linecap': 'round', 'stroke-dasharray': `${(done / total) * C} ${C}` }));
   return svg;
 }
+
+// Horizontal stacked bar. segments: [{ key, label, value, color }] (value > 0). The bar is a picture; the legend below is the
+// same data as text, so colour is never the only way to read it.
+export function stackedBar(segments, { label = '', format = (v) => String(v) } = {}) {
+  const total = segments.reduce((a, x) => a + x.value, 0) || 1;
+  const wrap = document.createElement('div'); wrap.className = 'stack';
+  const bar = document.createElement('div'); bar.className = 'stack__bar'; bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', label);
+  for (const sgm of segments) { const part = document.createElement('span'); part.style.width = `${(sgm.value / total) * 100}%`; part.style.background = sgm.color; bar.append(part); }
+  const legend = document.createElement('ul'); legend.className = 'legend stack__legend';
+  for (const sgm of segments) {
+    const li = document.createElement('li'); const dot = document.createElement('i'); dot.style.background = sgm.color; dot.setAttribute('aria-hidden', 'true');
+    const name = document.createElement('span'); name.textContent = sgm.label; const val = document.createElement('b'); val.textContent = `${format(sgm.value)} · ${Math.round((sgm.value / total) * 100)}%`;
+    li.append(dot, name, val); legend.append(li);
+  }
+  wrap.append(bar, legend); return wrap;
+}

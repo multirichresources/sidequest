@@ -5,7 +5,7 @@ export default async function (t) {
   const b = { newContext: (o) => t.browser.newContext({ baseURL: t.url, ...o }), newPage: async (o) => { const c = await t.browser.newContext({ baseURL: t.url, ...o }); return c.newPage(); } };
   const errs = [];
   const require = (m) => (m === 'fs' ? fs : null);
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true }); const p = await ctx.newPage();
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] }); const p = await ctx.newPage();
   p.on('console', m => m.type() === 'error' && errs.push(m.text())); p.on('pageerror', e => errs.push(String(e)));
   const U = './#/';
   await p.goto(U + 'dashboard'); await p.fill('input[name=name]', 'Aisyah'); await p.click('button:has-text("Cipta profil")');
@@ -58,22 +58,34 @@ export default async function (t) {
   ok('loss warning at RM4 (live)', (await p.locator('.banner--error').first().innerText()).includes('tak cukup'));
   ok('a shortfall against base cost is stated', (await p.locator('.result-panel').innerText()).includes('kurang RM'));
   await p.fill('input[name=hoursPerJob]', '-1'); await p.click('button:has-text("Simpan nombor")'); ok('negative hours rejected', await p.locator('input[name=hoursPerJob][aria-invalid=true]').count() === 1);
-  // ---- Portfolio
+  // ---- Portfolio (editor + live preview + packages)
   await p.goto(U + 'portfolio'); await p.waitForSelector('h1:has-text("Portfolio Builder")');
-  ok('export blocked until saved', await p.locator('text=Isi nama paparan').count() === 1);
-  await p.fill('input[name=headline]', 'Penyedia <b>hamparan</b>'); await p.fill('input[name=sampleTitle]', 'Kedai rekaan');
+  ok('preview asks for the basics and export is closed until they exist', (await p.locator('aside').innerText()).includes('Isi nama paparan') && await p.locator('button:has-text("Muat turun HTML")').count() === 0);
+  await p.fill('input[name=displayName]', 'Aisyah'); await p.fill('input[name=headline]', 'Penyedia <b>hamparan</b>');
+  ok('live preview appears as you type (no saving needed) and escapes markup', (await p.locator('.pf__name').innerText()) === 'Aisyah' && (await p.locator('.pf__headline').innerText()) === 'Penyedia <b>hamparan</b>' && await p.locator('.pf b').count() === 0);
+  ok('export becomes available straight away', await p.locator('button:has-text("Muat turun HTML")').count() === 1);
+  await p.fill('input[name=sampleTitle]', 'Kedai rekaan');
   await p.click('button:has-text("Simpan portfolio")'); ok('sample brief required', await p.locator('textarea[name=sampleBrief][aria-invalid=true]').count() === 1);
-  await p.fill('textarea[name=sampleBrief]', 'Senario rekaan'); await p.locator('.check:has-text("Excel") input').check(); await p.click('button:has-text("Simpan portfolio")'); await p.waitForSelector('button:has-text("Muat turun HTML")');
+  await p.fill('textarea[name=sampleBrief]', 'Senario rekaan'); await p.locator('.check:has-text("Excel") input').check();
+  ok('preview labels the sample as SAMPLE PROJECT', (await p.locator('.pf__sample .pf__label').innerText()).startsWith('SAMPLE PROJECT'));
+  await p.click('button:has-text("Simpan portfolio")'); await p.waitForSelector('.toast--success');
+  // packages
+  await p.click('button:has-text("Tambah pakej")'); ok('package name is required', await p.locator('input[name=pkgName][aria-invalid=true]').count() === 1);
+  await p.fill('input[name=pkgName]', 'Pakej Asas'); await p.fill('textarea[name=pkgDesc]', 'Susun data + 1 laporan'); await p.fill('input[name=pkgPrice]', '250'); await p.click('button:has-text("Tambah pakej")'); await p.waitForSelector('li:has-text("Pakej Asas")');
+  ok('package appears in the live preview with the user\'s own price', (await p.locator('.pf__pkg').innerText()).includes('RM250.00'));
   // real work requires consent
   await p.fill('input[name=realTitle]', 'Kerja A'); await p.fill('textarea[name=realDesc]', 'Butiran'); await p.click('button:has-text("Tambah kerja sebenar")');
   ok('real work needs consent', await p.locator('.subform .field__error').count() >= 1 && await p.locator('li:has-text("Kerja A")').count() === 0);
   await p.check('#real_consent'); await p.click('button:has-text("Tambah kerja sebenar")'); await p.waitForSelector('li:has-text("Kerja A")');
-  const txt = await p.inputValue('textarea[readonly]');
-  ok('text preview labels sample + real work', txt.includes('CONTOH ILUSTRASI') && txt.includes('Dilaporkan sendiri'));
+  ok('preview labels real work as self-reported', (await p.locator('.pf__real .pf__label').innerText()).includes('Dilaporkan sendiri'));
+  await p.click('button:has-text("Salin teks")'); await p.waitForTimeout(200);
+  const txt = await p.evaluate(() => navigator.clipboard.readText());
+  ok('copied text labels sample + real work and lists the package', txt.includes('SAMPLE PROJECT') && txt.includes('Dilaporkan sendiri') && txt.includes('Pakej Asas') && txt.includes('RM250.00'));
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('button:has-text("Muat turun HTML")')]);
   const path = await dl.path(); const html = require('fs').readFileSync(path, 'utf8');
   ok('HTML export escapes user markup', html.includes('&lt;b&gt;hamparan&lt;/b&gt;') && !html.includes('<b>hamparan</b>'));
-  ok('HTML export labels sample', html.includes('CONTOH ILUSTRASI'));
+  ok('HTML export labels sample and includes packages', html.includes('SAMPLE PROJECT') && html.includes('Pakej Asas') && html.includes('RM250.00'));
+  await p.reload(); await p.waitForSelector('.pf__name'); ok('portfolio, package and real work persist after reload', (await p.locator('.pf__pkg').count()) === 1 && (await p.locator('.pf__real').count()) === 1);
   // dashboard progress
   await p.goto(U + 'dashboard'); ok('dashboard journey shows ≥5 steps done', await p.locator('.timeline .done').count() >= 5);
   const ov = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth); ok('no overflow dashboard', ov);

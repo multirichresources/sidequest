@@ -23,18 +23,23 @@ export function dataModule({ store }) {
           const a = h('a', { href: url, download: 'sidequest-data-mentah.txt' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); } }, t('data.downloadRaw'))));
       }
 
+      // ---- real counts + backup freshness (no made-up numbers) ----
+      const stat = (label, n) => h('div', { class: 'stat' }, h('span', null, label), h('strong', null, String(n)));
+      const days = data.lastBackupAt ? Math.floor((Date.now() - new Date(data.lastBackupAt).getTime()) / 86400000) : null;
+      root.append(h('div', { class: 'stat-grid' }, stat(t('data.statProfiles'), counts.profiles), stat(t('data.statProjects'), counts.projects), stat(t('data.statLeads'), counts.leads), stat(t('data.statProspects'), counts.prospects)));
+
       // ---- export ----
       const last = data.lastBackupAt ? new Date(data.lastBackupAt).toLocaleString('ms-MY') : null;
-      root.append(card(t('data.backup'),
-        h('p', null, t('data.counts', counts)),
-        last ? h('p', { class: 'muted' }, t('data.lastBackup', { when: last })) : banner(t('data.neverBackup'), 'info'),
+      const exportCard = card(t('data.backup'),
+        last ? h('p', { class: 'muted' }, t('data.lastBackup', { when: last }), days != null ? ` (${days <= 0 ? t('data.today') : t('data.daysAgo', { n: days })})` : '') : banner(t('data.neverBackup'), 'info'),
+        days != null && days > 14 ? banner(t('data.staleBackup', { n: days }), 'info') : null,
         h('button', { class: 'btn btn--primary', type: 'button', onClick: () => {
           if (counts.profiles === 0) return notify(t('data.nothing'), 'error');
-          store.markBackup(); downloadBackup(store.get()); notify(t('data.exported'), 'success'); rerender(); } }, t('data.export'))));
+          store.markBackup(); downloadBackup(store.get()); notify(t('data.exported'), 'success'); rerender(); } }, t('data.export')));
 
       // ---- import ----
       const input = h('input', { type: 'file', id: 'import_file', accept: 'application/json,.json' });
-      root.append(card(t('data.import'), h('p', { class: 'muted' }, t('data.importHint')),
+      const importCard = card(t('data.import'), h('p', { class: 'muted' }, t('data.importHint')),
         h('div', { class: 'field' }, h('label', { for: 'import_file' }, t('data.importFile')), input),
         h('button', { class: 'btn', type: 'button', onClick: async () => {
           const file = input.files?.[0];
@@ -45,13 +50,14 @@ export function dataModule({ store }) {
           if (!(await confirmDialog({ title: t('data.importTitle'), message: t('data.importMsg', summarizeSnapshot(parsed.data)) + (parsed.dropped ? t('data.importDropped', { n: parsed.dropped }) : ''), confirmLabel: t('data.importBtn'), danger: true }))) return;
           const r = store.replace(parsed.data);
           if (!r.ok) return notify(t('common.saveFailed'), 'error');
-          notify(t('data.imported'), 'success'); rerender(); } }, t('data.import'))));
+          notify(t('data.imported'), 'success'); rerender(); } }, t('data.import')));
 
       // ---- reset ----
-      root.append(card(t('data.reset'), h('p', null, t('data.resetText')),
+      const resetCard = card(t('data.reset'), h('p', null, t('data.resetText')),
         h('button', { class: 'btn btn--danger', type: 'button', onClick: async () => {
           if (await confirmDialog({ title: t('data.resetTitle'), message: t('data.resetMsg'), confirmLabel: t('data.resetBtn'), danger: true, requireText: t('data.resetWord') })) {
-            store.reset(); notify(t('data.resetDone'), 'success'); rerender(); } } }, t('data.reset'))));
+            store.reset(); notify(t('data.resetDone'), 'success'); rerender(); } } }, t('data.reset')));
+      root.append(h('div', { class: 'cards-grid' }, exportCard, importCard, resetCard));
       return root;
     },
   };

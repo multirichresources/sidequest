@@ -19,7 +19,7 @@ describe('backup round trip', () => {
     const r = parseBackup(serializeBackup(s.get()));
     expect(r.ok).toBe(true);
     expect(r.data.profiles).toHaveLength(1); expect(r.data.projects[0].offer.serviceName).toBe('X'); expect(r.data.projects[0].leads[0].name).toBe('Ali');
-    expect(summarizeSnapshot(r.data)).toEqual({ profiles: 1, projects: 1, leads: 1 });
+    expect(summarizeSnapshot(r.data)).toEqual({ profiles: 1, projects: 1, leads: 1, prospects: 0 });
   });
   it('import into a fresh store persists and survives a reload', () => {
     const src = make(); const b = memoryBackend(); const dst = createStore(createStorage(b)); dst.init();

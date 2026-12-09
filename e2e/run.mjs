@@ -22,7 +22,7 @@ for (const name of flows) {
   console.log(`\n== ${name}  (${url})`);
   const ok = (label, cond) => { if (cond) { passed++; console.log('  PASS', label); } else { failed.push(`${name}: ${label}`); console.log('  FAIL', label); } };
   try { await (await import(`./flows/${name}.mjs`)).default({ browser, url, base: url + '#/', ok, tmp, dist, serveDist }); }
-  catch (e) { failed.push(`${name}: crashed — ${e.message.split('\n')[0]}`); console.log('  CRASH', e.message.split('\n')[0]); }
+  catch (e) { failed.push(`${name}: crashed — ${e.message.split('\n').slice(0, 3).join(' ')}`); console.log('  CRASH', e.message.split('\n').slice(0, 3).join(' ')); }
   server.close();
 }
 await browser.close();

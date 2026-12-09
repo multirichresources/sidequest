@@ -12,7 +12,7 @@ export function stepFact(key, project, { ideaTitle } = {}) {
     case 'offer': return project.offer?.serviceName ? { key: missingOfferFields(project.offer).length ? 'fact.offerDraft' : 'fact.offer', params: { name: project.offer.serviceName } } : null;
     case 'pricing': { const v = validatePricingInput(project.pricing ?? {}); if (!project.pricing || !v.ok) return null; const r = calculatePricing(v.value); return { key: 'fact.price', params: { price: r.finalPrice.toFixed(2) } }; }
     case 'portfolio': return project.portfolio?.headline ? { key: 'fact.portfolio', params: { headline: project.portfolio.headline } } : null;
-    case 'finder': { const n = project.outreach?.templates?.length ?? 0; return n ? { key: 'fact.finder', params: { n } } : null; }
+    case 'finder': { const pr = (project.prospects ?? []).length; if (pr) return { key: 'fact.finderProspects', params: { n: pr } }; const n = project.outreach?.templates?.length ?? 0; return n ? { key: 'fact.finder', params: { n } } : null; }
     case 'tracker': { const leads = project.leads ?? []; if (!leads.length) return null; const s = summarize(leads); return { key: 'fact.tracker', params: { open: s.open, total: s.total } }; }
     default: return null;
   }

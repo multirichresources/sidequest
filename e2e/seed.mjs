@@ -25,3 +25,12 @@ DEMO.projects[0].leads = [['Kedai Runcit Ali', 'contacted'], ['Butik Aira', 'rep
 // Richer pricing/offer demo for design previews only.
 DEMO.projects[0].pricing.expenses = [{ id: 'e1', name: 'Canva Pro', amount: 50, kind: 'monthly', category: 'software' }, { id: 'e2', name: 'Grab ke kedai', amount: 12, kind: 'per-job', category: 'travel' }, { id: 'e3', name: 'Cetakan laporan', amount: 8, kind: 'per-job', category: 'material' }];
 DEMO.projects[0].offer = { serviceName: 'Spreadsheet & laporan untuk kedai kecil', customer: 'peniaga kecil yang masih rekod jualan dalam buku', problem: 'Rekod jualan dan stok bersepah, sukar nampak untung bulanan', scope: 'Susun data jualan dalam satu spreadsheet dan sediakan jadual ringkasan bulanan', deliverables: ['Fail Excel dengan formula', 'Panduan penggunaan 1 muka surat', 'Satu sesi penerangan 30 minit'], turnaround: '5 hari bekerja selepas data lengkap', exclusions: ['Perakaunan penuh dan cukai'], requirements: ['Data jualan 3 bulan terkini'], description: '', updatedAt: 'x' };
+
+// Batch 3 demo data (design previews only).
+DEMO.projects[0].portfolio.packages = [{ id: 'k1', name: 'Pakej Asas', description: 'Susun data jualan + 1 laporan bulanan', price: 250 }, { id: 'k2', name: 'Pakej Lengkap', description: 'Spreadsheet, laporan 3 bulan dan satu sesi latihan', price: 600 }];
+DEMO.projects[0].portfolio.summary = 'Saya bantu peniaga kecil menyusun jualan dan stok supaya mudah nampak untung bulanan.';
+DEMO.projects[0].portfolio.headline = 'Penyedia spreadsheet untuk perniagaan kecil';
+DEMO.projects[0].portfolio.contact = 'WhatsApp: (letak nombor anda)';
+DEMO.projects[0].portfolio.skillIds = ['d1', 'd2'];
+DEMO.projects[0].prospects = [['Kedai Runcit Pak Ali', 'Kedai runcit', 'Rangkaian peribadi (kawan, keluarga, bekas rakan sekerja)', 'jual kuih, rekod masih dalam buku'], ['Butik Aira', 'Butik', 'Kumpulan komuniti & media sosial', 'ada 2 cawangan'], ['Bakery Hana', 'Bakery', 'Rujukan daripada pelanggan atau kenalan', ''], ['Gerai Ahmad', 'Gerai makan', 'Persatuan, acara dan perniagaan setempat', 'jumpa di bazar'], ['Kedai Buku Sari', 'Kedai buku', 'Rangkaian peribadi (kawan, keluarga, bekas rakan sekerja)', 'minta cadangan harga']]
+  .map(([name, category, source, notes], i) => ({ id: 'pp' + i, name, category, source, notes, createdAt: `2026-12-0${i + 1}T00:00:00Z`, moved: i === 3 }));

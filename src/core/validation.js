@@ -222,5 +222,28 @@ export function validateOutreach(input = {}) {
   for (const k of ['nama', 'pengirim', 'perkhidmatan', 'pelanggan', 'masalah']) { vars[k] = text(input.vars?.[k]); checkText(errors, k, vars[k], { max: 300 }); }
   const templates = (input.templates ?? []).map((tpl) => ({ kind: tpl.kind, body: String(tpl.body ?? '').trim(), edited: Boolean(tpl.edited) }));
   templates.forEach((tpl, i) => { if (!tpl.body) errors['tpl' + i] = 'required'; else if (tpl.body.length > 2000) errors['tpl' + i] = 'tooLong'; });
-  return { ok: Object.keys(errors).length === 0, errors, value: { vars, templates } };
+  const checks = input.checks && typeof input.checks === 'object' ? Object.fromEntries(Object.entries(input.checks).filter(([, v]) => v === true)) : {};
+  return { ok: Object.keys(errors).length === 0, errors, value: { vars, templates, checks } };
+}
+
+// ---------- Portfolio packages (user-defined; the price is the user's own number, optional) ----------
+export function validatePackage(input = {}) {
+  const errors = {};
+  const name = text(input.name), description = text(input.description);
+  checkText(errors, 'name', name, { required: true, max: 80 });
+  checkText(errors, 'description', description, { max: 300 });
+  let price = '';
+  if (input.price !== '' && input.price != null) { const n = Number(input.price); if (!Number.isFinite(n) || n < 0 || n > 10000000) errors.price = 'range'; else price = n; }
+  return { ok: Object.keys(errors).length === 0, errors, value: { name, description, price } };
+}
+
+// ---------- Client Finder: manually recorded prospects (never scraped, never invented) ----------
+export function validateProspect(input = {}) {
+  const errors = {};
+  const v = { name: text(input.name), category: text(input.category), source: text(input.source), notes: text(input.notes) };
+  checkText(errors, 'name', v.name, { required: true, max: 80 });
+  checkText(errors, 'category', v.category, { max: 60 });
+  checkText(errors, 'source', v.source, { max: 60 });
+  checkText(errors, 'notes', v.notes, { max: 500 });
+  return { ok: Object.keys(errors).length === 0, errors, value: v };
 }

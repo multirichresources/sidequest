@@ -16,7 +16,22 @@ export default async function (t) {
   await p.goto(U + 'finder'); await p.waitForSelector('h1:has-text("Client Finder")');
   ok('ethics rules + employer notice shown', await p.locator('text=kontrak kerja').count() >= 1 && await p.locator('li:has-text("Jangan beli atau kumpul")').count() === 1);
   ok('6 channels', await p.locator('.channel').count() === 6);
-  ok('generic prospect types fallback', await p.locator('li:has-text("Perniagaan kecil setempat")').count() === 1);
+  ok('prospect workspace says nothing is scraped or invented, and starts empty', (await p.locator('main').innerText()).includes('tidak mencari, mengumpul atau mengesahkan prospek') && await p.locator('text=Belum ada prospek').count() === 1);
+  await p.click('button:has-text("Tambah prospek")'); await p.click('.subform button[type=submit]'); ok('prospect name is required', await p.locator('.subform input[name=name][aria-invalid=true]').count() === 1);
+  ok('category suggestions come from the generic types / user offer (datalist)', await p.locator('datalist option').count() >= 4);
+  await p.fill('.subform input[name=name]', 'Kedai Runcit Pak Ali'); await p.fill('.subform input[name=category]', 'Kedai runcit'); await p.selectOption('.subform select[name=source]', { index: 1 }); await p.fill('.subform textarea[name=notes]', 'jual kuih, rekod bersepah'); await p.click('.subform button[type=submit]'); await p.waitForSelector('.prospects li:has-text("Kedai Runcit Pak Ali")');
+  await p.click('button:has-text("Tambah prospek") >> nth=-1'); await p.fill('.subform input[name=name]', 'Butik Aira'); await p.fill('.subform input[name=category]', 'Butik'); await p.click('.subform button[type=submit]'); await p.waitForSelector('.prospects li:has-text("Butik Aira")');
+  ok('count line reflects the list', (await p.locator('[role=status]:has-text("daripada")').innerText()).includes('2 daripada 2'));
+  await p.fill('input[name=prospectSearch]', 'KUIH'); ok('search matches notes, case-insensitively', await p.locator('.prospects li').count() === 1 && (await p.locator('.prospects li').innerText()).includes('Pak Ali'));
+  await p.fill('input[name=prospectSearch]', ''); await p.selectOption('select[name=prospectFilterCategory]', 'Butik'); ok('category filter works', await p.locator('.prospects li').count() === 1 && (await p.locator('.prospects li').innerText()).includes('Butik Aira'));
+  await p.selectOption('select[name=prospectFilterCategory]', ''); await p.locator('.prospects li:has-text("Butik Aira") button:has-text("Pindah ke Tracker")').click(); await p.waitForSelector('.toast--success');
+  ok('moving to the Tracker hides the prospect from the active list and marks it', await p.locator('.prospects li:has-text("Butik Aira")').count() === 0);
+  await p.check('#show_moved'); ok('moved prospects can be shown again, labelled "Sudah dalam Tracker"', await p.locator('.prospects li:has-text("Butik Aira") .tag--ok').count() === 1);
+  const inTracker = await p.evaluate(() => JSON.parse(localStorage.getItem('sidequest:v1')).projects[0].leads.map((l) => `${l.name}|${l.status}`));
+  ok('the Tracker received a New Lead with the same name', inTracker.includes('Butik Aira|new'));
+  await p.locator('#chk_1').check(); await p.locator('#chk_3').check(); await p.reload(); await p.waitForSelector('#chk_1');
+  ok('outreach checklist ticks persist (and nothing is sent)', await p.locator('#chk_1').isChecked() && await p.locator('#chk_3').isChecked() && !(await p.locator('#chk_2').isChecked()));
+  await p.fill('input[name=nama]', ''); 
   await p.fill('input[name=nama]', 'Encik Ali'); await p.fill('input[name=perkhidmatan]', 'hamparan Excel');
   await p.click('button:has-text("Salin: Mesej pertama")'); await p.waitForTimeout(200);
   const clip = await p.evaluate(() => navigator.clipboard.readText());
@@ -30,7 +45,9 @@ export default async function (t) {
   await p.selectOption('select[name=promptKind]', 'outreach-draft'); ok('prompt switches kind', (await p.inputValue('textarea[name=promptOut]')).includes('tiga versi mesej'));
   await p.click('button:has-text("Salin prompt")'); await p.waitForTimeout(200); ok('prompt copied', (await p.evaluate(() => navigator.clipboard.readText())).includes('tiga versi'));
   // ---- Tracker
-  await p.goto(U + 'tracker'); await p.waitForSelector('text=Belum ada lead');
+  await p.goto(U + 'tracker'); await p.waitForSelector('.board');
+  ok('the prospect moved from the Finder is already a New Lead on the pipeline board', await p.locator('.col:has(h2:has-text("New Lead")) li:has-text("Butik Aira")').count() === 1);
+  await p.locator('li:has-text("Butik Aira") button:has-text("Padam")').click(); await p.click('.modal .btn--danger'); await p.waitForSelector('text=Belum ada lead');
   await p.click('button:has-text("Tambah lead")'); await p.click('.subform button[type=submit]'); ok('lead name required', await p.locator('.subform input[name=name][aria-invalid=true]').count() === 1);
   await p.fill('.subform input[name=name]', 'Kedai Ali'); await p.fill('.subform input[name=nextActionDate]', '2020-01-01'); await p.fill('.subform input[name=nextAction]', 'Hantar mesej'); await p.click('.subform button[type=submit]'); await p.waitForSelector('li:has-text("Kedai Ali")');
   ok('overdue flagged', await p.locator('.tag--warn:has-text("Tindakan lewat")').count() === 1);

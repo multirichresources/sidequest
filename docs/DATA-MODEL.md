@@ -24,3 +24,12 @@ project.pricing = { hoursPerJob, hourlyRate, jobsPerMonth, targetMarginPct, chos
 project.portfolio = { displayName, headline, summary, contact, skillIds[], includeOffer, sample: { title, brief, approach }, realWork: [{ id, title, description, consent: true }], updatedAt }
 ```
 Sample work is always exported with the label "CONTOH ILUSTRASI". `realWork` needs a consent confirmation and is exported as self-reported (the app cannot verify it). All payloads are additive (null before first save); no migration.
+
+## Sprint 4 payloads
+```
+Snapshot.lastBackupAt: ISO string | null            // set on export, and from the file date on import
+project.leads = [Lead]
+Lead = { id, name, contact, channel, status: new|contacted|replied|interested|negotiation|won|lost, notes, nextAction, nextActionDate: YYYY-MM-DD|'', createdAt, updatedAt, closedAt|null, history: [{ status, at }] }
+project.outreach = { vars: { nama, pengirim, perkhidmatan, pelanggan, masalah }, templates: [{ kind: initial|followup1|followup2|replied, body, edited }] }
+```
+Leads hold no money amounts or invoices (out of MVP scope) and only minimal contact text. Import runs `validateSnapshot` + `normalizeSnapshot` (drops unknown profile fields, repairs active pointers, defaults `leads`). Still schemaVersion 1 (additive).

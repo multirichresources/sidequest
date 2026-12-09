@@ -1,4 +1,5 @@
 import { splitLines } from '../engines/offer.js';
+import { LEAD_STATUSES } from '../engines/leads.js';
 import { SKILL_CATEGORIES, PROFICIENCY_LEVELS, WORK_MODES, EVIDENCE_STATUSES } from '../data/skill-categories.js';
 // Pure validation helpers. Each returns { ok, errors: { field: message } }.
 export function required(value) {
@@ -186,4 +187,38 @@ export function validateRealWork(input = {}) {
   checkText(errors, 'description', description, { required: true, max: 600 });
   if (input.consent !== true) errors.consent = 'required';
   return { ok: Object.keys(errors).length === 0, errors, value: { title, description, consent: input.consent === true } };
+}
+
+// ---------- Client Tracker ----------
+// YYYY-MM-DD that is a real calendar date (rejects 2026-02-30).
+export function isRealDate(str) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+}
+
+export function validateLead(input = {}) {
+  const errors = {};
+  const v = { name: text(input.name), contact: text(input.contact), channel: text(input.channel), status: input.status || 'new',
+    notes: text(input.notes), nextAction: text(input.nextAction), nextActionDate: text(input.nextActionDate) };
+  checkText(errors, 'name', v.name, { required: true, max: 80 });
+  checkText(errors, 'contact', v.contact, { max: 120 });
+  checkText(errors, 'channel', v.channel, { max: 60 });
+  checkText(errors, 'notes', v.notes, { max: 1000 });
+  checkText(errors, 'nextAction', v.nextAction, { max: 200 });
+  if (!LEAD_STATUSES.includes(v.status)) errors.status = 'required';
+  if (v.nextActionDate && !isRealDate(v.nextActionDate)) errors.nextActionDate = 'range';
+  return { ok: Object.keys(errors).length === 0, errors, value: v };
+}
+
+// ---------- Outreach ----------
+export function validateOutreach(input = {}) {
+  const errors = {};
+  const vars = {};
+  for (const k of ['nama', 'pengirim', 'perkhidmatan', 'pelanggan', 'masalah']) { vars[k] = text(input.vars?.[k]); checkText(errors, k, vars[k], { max: 300 }); }
+  const templates = (input.templates ?? []).map((tpl) => ({ kind: tpl.kind, body: String(tpl.body ?? '').trim(), edited: Boolean(tpl.edited) }));
+  templates.forEach((tpl, i) => { if (!tpl.body) errors['tpl' + i] = 'required'; else if (tpl.body.length > 2000) errors['tpl' + i] = 'tooLong'; });
+  return { ok: Object.keys(errors).length === 0, errors, value: { vars, templates } };
 }

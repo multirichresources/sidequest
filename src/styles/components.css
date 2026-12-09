@@ -40,3 +40,11 @@ select { width: auto; }
 .check input { width: 1.25rem; height: 1.25rem; }
 fieldset { border: 1px solid var(--c-border); border-radius: var(--radius); margin: 0 0 var(--space-3); }
 textarea[readonly] { width: 100%; font: inherit; padding: var(--space-2); }
+.chip[aria-pressed="true"] { background: var(--c-primary); color: var(--c-primary-text); }
+.chip { min-height: 2.25rem; padding: 0 var(--space-2); font-size: .85rem; }
+.tag--warn { background: #fdecea; color: var(--c-danger); border: 1px solid var(--c-danger); margin-left: var(--space-2); }
+.channel { border-top: 1px solid var(--c-border); padding-top: var(--space-2); }
+.channel h3 { font-size: 1rem; margin: 0 0 var(--space-1); }
+.tpl { margin-bottom: var(--space-3); }
+.modal input[type="text"] { font: inherit; width: 100%; min-height: 2.75rem; padding: var(--space-2); }
+input[type="file"], input[type="date"] { font: inherit; }

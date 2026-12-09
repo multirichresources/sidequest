@@ -5,6 +5,6 @@ import { t } from '../i18n/index.js';
 export function navigation(items, current) {
   return h('nav', { class: 'nav', 'aria-label': t('nav.main') },
     h('ul', null, items.map((it) => h('li', null,
-      h('a', { href: `#/${it.key}`, 'aria-current': it.key === current ? 'page' : null, class: it.ready ? '' : 'nav__soon' },
-        h('span', { class: 'nav__label' }, t('nav.' + it.key)), it.ready ? null : h('span', { class: 'sr-only' }, t('nav.soon')))))));
+      h('a', { href: `#/${it.key}`, 'aria-current': it.key === current ? 'page' : null, },
+        h('span', { class: 'nav__label' }, t('nav.' + it.key)))))));
 }

@@ -5,7 +5,7 @@ export const STORAGE_KEY = 'sidequest:v1';
 export const SCHEMA_VERSION = 1;
 
 export function emptySnapshot() {
-  return { schemaVersion: SCHEMA_VERSION, activeProfileId: null, activeProjectId: null, profiles: [], projects: [] };
+  return { schemaVersion: SCHEMA_VERSION, activeProfileId: null, activeProjectId: null, lastBackupAt: null, profiles: [], projects: [] };
 }
 
 // Future schema migrations go here, keyed by the version they upgrade FROM.

@@ -2,7 +2,7 @@
 
 **Daripada Kemahiran Sedia Ada kepada Pelanggan Pertama Anda** (*From Existing Skills to Your First Paying Customer*).
 
-A mobile-first, local-only web toolkit that helps salaried workers turn skills they already have into a defined service offer and run a structured first-customer outreach test. Initial market: Malaysia. UI language: Bahasa Melayu.
+A mobile-first, local-only web toolkit that helps salaried workers turn skills they already have into a defined service offer and run a structured first-customer outreach test. Initial market: Malaysia. UI language: Bahasa Melayu with the everyday English terms Malaysians use (Dashboard, Skill Scanner, Lead, Backup…).
 
 SIDEQUEST is a **workflow**. It does not promise customers, sales or any income, it invents no market demand or prices, and every estimate shows its formula and depends on the user's own inputs.
 
@@ -49,14 +49,15 @@ src/modules/     one UI module per screen (dashboard, skill-scanner, opportunity
 src/engines/     pure domain logic: matching, pricing, offer, portfolio export, leads, prompt
 src/data/        skill categories, service catalogue (no prices/demand), outreach guidance & templates
 src/i18n/        Malay texts (add en.js to support English)
-src/components/  dom helper, navigation, modal, forms, cards, notifications
+src/components/  dom helper, icons, logo, navigation (tabs/stepper/sidebar), modal, forms, cards/accordion, notifications
 src/styles/      variables, layout, components
 tests/           Vitest unit/integration tests      e2e/   Playwright browser suite
-docs/            PRD, TECHNICAL-SPEC, DATA-MODEL, TEST-PLAN, DEVELOPMENT-ROADMAP, DEPLOYMENT, HANDOFF
+docs/            PRD, TECHNICAL-SPEC, DATA-MODEL, DESIGN, TEST-PLAN, DEVELOPMENT-ROADMAP, DEPLOYMENT, HANDOFF
 ```
 UI modules never touch `localStorage`; only `core/storage.js` does. User text is always inserted with `textContent` (no `innerHTML`), and exports HTML-escape everything.
 
 ## Contributing notes
+- Visual/UX rules and tokens: `docs/DESIGN.md`.
 - Product rules live in Issue #1. Keep the catalogue free of prices/demand claims (a test enforces it).
 - Colour changes must keep the contrast tests (`tests/contrast.test.js`) and the e2e axe checks green.
 - Schema changes: bump `schemaVersion` and add a migration in `src/core/storage.js`.

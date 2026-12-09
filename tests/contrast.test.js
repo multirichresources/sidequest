@@ -11,19 +11,25 @@ const lum = (hex) => { const n = parseInt(hex.slice(1), 16); return 0.2126 * lin
 export const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
 const blend = (fg, bg, alpha) => { const f = parseInt(fg.slice(1), 16), b = parseInt(bg.slice(1), 16); const ch = (s) => Math.round(alpha * ((f >> s) & 255) + (1 - alpha) * ((b >> s) & 255)); return '#' + [16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join(''); };
 
-const text = v('c-text'), muted = v('c-muted'), bg = v('c-bg'), surface = v('c-surface'), primary = v('c-primary'), primaryText = v('c-primary-text');
-const danger = v('c-danger'), success = v('c-success'), infoBg = v('c-info-bg'), focus = v('c-focus');
+const c = Object.fromEntries(['text', 'muted', 'bg', 'surface', 'surface-2', 'primary', 'primary-strong', 'primary-text', 'header', 'header-text', 'accent', 'accent-strong', 'accent-text', 'accent-soft', 'border-strong',
+  'danger', 'danger-soft', 'danger-text', 'success', 'success-soft', 'info-bg', 'focus'].map((k) => [k, v('c-' + k)]));
+const W = '#ffffff';
 
 const TEXT_PAIRS = [
-  ['body text on page', text, bg], ['body text on card', text, surface], ['body text on info banner', text, infoBg],
-  ['muted/hint text on page', muted, bg], ['muted/hint text on card', muted, surface], ['muted text on info banner', muted, infoBg], ['muted text on muted tag (#e3e9ec)', text, '#e3e9ec'],
-  ['header text on primary', primaryText, primary], ['tagline (95% opacity) on primary', blend(primaryText, primary, 0.95), primary],
-  ['primary buttons/links on card', primary, surface], ['primary links on page', primary, bg],
-  ['danger text/buttons on card', danger, surface], ['danger text on error banner/tag (#fdecea)', danger, '#fdecea'], ['error banner text (#7a1a12) on #fdecea', '#7a1a12', '#fdecea'],
-  ['white on danger (toast, confirm)', '#ffffff', danger], ['white on success (toast)', '#ffffff', success], ['white on dark toast', '#ffffff', text],
-  ['exported portfolio: body', '#14232b', '#ffffff'], ['exported portfolio: subtitle/footer', '#4a5b64', '#ffffff'], ['exported portfolio: sample label', '#b45309', '#ffffff'],
+  ['body text on page', c.text, c.bg], ['body text on card', c.text, c.surface], ['body text on tinted surface', c.text, c['surface-2']], ['body text on info banner', c.text, c['info-bg']],
+  ['muted/hint text on page', c.muted, c.bg], ['muted/hint text on card', c.muted, c.surface], ['muted text on tinted surface/stat', c.muted, c['surface-2']],
+  ['header text on header', c['header-text'], c.header], ['hero/white text on primary', W, c.primary], ['white text on primary hover', W, c['primary-strong']],
+  ['outline buttons/links (primary-strong) on card', c['primary-strong'], c.surface], ['primary links on page', c.primary, c.bg], ['outline button hover text on tinted surface', c['primary-strong'], c['surface-2']],
+  ['accent CTA text on accent', c['accent-text'], c.accent], ['accent CTA text on accent hover', c['accent-text'], c['accent-strong']],
+  ['accent-strong label on card (unverified)', c['accent-strong'], c.surface], ['accent-strong on accent-soft (price, tag)', c['accent-strong'], c['accent-soft']],
+  ['danger text/buttons on card', c.danger, c.surface], ['danger text on danger-soft (error banner, tag)', c['danger-text'], c['danger-soft']], ['danger outline hover text on danger-soft', c.danger, c['danger-soft']],
+  ['white on danger (toast, confirm)', W, c.danger], ['white on success (toast, done badge)', W, c.success], ['white on dark toast', W, c.text],
+  ['ok tag text on success-soft', '#065f46', c['success-soft']], ['muted tag text on tinted surface', c.text, c['surface-2']],
+  ['exported portfolio: body', '#14232b', W], ['exported portfolio: subtitle/footer', '#4a5b64', W], ['exported portfolio: sample label', '#b45309', W],
 ];
-const UI_PAIRS = [['input border on white', '#6b7c85', '#ffffff'], ['focus ring on card', focus, surface], ['focus ring on page', focus, bg], ['focus ring on primary header', '#ffffff', primary]];
+const UI_PAIRS = [['input border on white', c['border-strong'], W], ['step-pill border on card', c['border-strong'], c.surface], ['focus ring on card', c.focus, c.surface], ['focus ring on page', c.focus, c.bg],
+  ['focus ring (white) on header', W, c.header], ['focus ring (white) on primary hero', W, c.primary], ['progress fill on track', '#fdba74', c['primary-strong']],
+  ['done check (success) on card', c.success, c.surface], ['active tab/primary indicator on card', c.primary, c.surface]];
 
 describe('WCAG AA colour contrast', () => {
   it.each(TEXT_PAIRS)('text: %s ≥ 4.5:1', (_, fg, back) => expect(ratio(fg, back)).toBeGreaterThanOrEqual(4.5));

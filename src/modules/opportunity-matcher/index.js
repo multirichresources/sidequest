@@ -1,5 +1,6 @@
 import { h } from '../../components/dom.js';
-import { card, emptyState, banner } from '../../components/cards.js';
+import { card, emptyState, banner, accordion } from '../../components/cards.js';
+import { icon } from '../../components/icons.js';
 import { field } from '../../components/forms.js';
 import { errText } from '../../components/errors.js';
 import { confirmDialog } from '../../components/modal.js';
@@ -10,6 +11,10 @@ import { matchServices, missingProfileData } from '../../engines/matching.js';
 import { SERVICE_CATALOGUE } from '../../data/service-catalogue.js';
 
 const svc = (id) => SERVICE_CATALOGUE.find((x) => x.id === id);
+
+// Generated ideas that the user has not edited always show the current catalogue name (so wording fixes reach
+// data saved earlier); anything the user typed or edited is shown exactly as they wrote it.
+export const suggestionTitle = (s) => (s.source === 'engine' && !s.edited && svc(s.serviceId)?.name) || s.title;
 
 // Convert engine results into storable suggestions (user can edit title/description/notes).
 export function toSuggestions(results) {
@@ -25,7 +30,7 @@ export function opportunityMatcherModule({ store }) {
       const project = store.activeProject();
       const root = h('div', null, h('h1', null, t('match.title')));
       if (!project) return (root.append(card(null, emptyState(t('dash.needProject'), '', h('a', { class: 'btn', href: '#/dashboard' }, t('nav.dashboard'))))), root);
-      root.append(h('p', null, t('match.intro')));
+      root.append(h('p', { class: 'lead' }, t('match.intro')));
       const profile = project.skills;
       const save = (opps, msgKey) => {
         const r = store.setModule(project.id, 'opportunities', opps);
@@ -64,21 +69,24 @@ export function opportunityMatcherModule({ store }) {
         const def = s.serviceId ? svc(s.serviceId) : null;
         const body = h('div', { class: 'suggestion' });
         const editHolder = h('div');
-        body.append(h('div', { class: 'row' }, h('h2', { class: 'card__title' }, s.title),
-          s.source === 'custom' ? h('span', { class: 'tag' }, t('match.custom')) : null, s.edited ? h('span', { class: 'tag tag--muted' }, t('match.edited')) : null,
-          s.selected ? h('span', { class: 'tag' }, t('match.chosen')) : null));
+        body.append(h('div', { class: 'suggestion__head' }, h('h2', null, suggestionTitle(s)),
+          s.selected ? h('span', { class: 'tag' }, icon('check', 12), t('match.chosen')) : null,
+          s.source === 'custom' ? h('span', { class: 'tag tag--accent' }, t('match.custom')) : null, s.edited ? h('span', { class: 'tag tag--muted' }, t('match.edited')) : null));
         if (s.description) body.append(h('p', null, s.description));
+        // The "demand not verified" label is always visible (product rule); the long explanation sits in the details.
+        body.append(h('p', { class: 'unverified' }, icon('alert', 16), t('match.unverified')));
+        if (s.source === 'engine') body.append(h('p', { class: 'muted score' }, t('match.confidence', { level: t('match.conf.' + s.confidence), score: s.score })));
+        const more = [];
         if (s.source === 'engine') {
-          body.append(h('p', { class: 'muted' }, t('match.confidence', { level: t('match.conf.' + s.confidence), score: s.score })),
-            h('h3', null, t('match.why')), h('ul', null, s.reasons.map((r) => h('li', null, t(r.key, r.params)))),
+          more.push(h('h3', null, t('match.why')), h('ul', null, s.reasons.map((r) => h('li', null, t(r.key, r.params)))),
             h('h3', null, t('match.assumptions')), h('ul', null, s.assumptions.map((a) => h('li', null, t('assume.' + a)))));
-          if (def) body.append(h('h3', null, t('match.tasks')), h('ul', null, def.tasks.map((x) => h('li', null, x))),
-            h('h3', null, t('match.customers')), h('p', null, def.customers.join(', ')));
+          if (def) more.push(h('h3', null, t('match.tasks')), h('ul', null, def.tasks.map((x) => h('li', null, x))), h('h3', null, t('match.customers')), h('p', null, def.customers.join(', ')));
         }
-        body.append(banner(t('match.validation'), 'info'));
+        more.push(banner(t('match.validation'), 'info'));
+        body.append(accordion(t('common.details'), more));
         if (s.notes) body.append(h('p', null, h('strong', null, t('match.myNotes') + ': '), s.notes));
         body.append(editHolder, h('div', { class: 'row' },
-          h('button', { class: 'btn', type: 'button', onClick: () => save({ ...opps, suggestions: opps.suggestions.map((x) => ({ ...x, selected: x.id === s.id && !s.selected })) }) }, s.selected ? t('match.unchoose') : t('match.choose')),
+          h('button', { class: s.selected ? 'btn' : 'btn btn--primary', type: 'button', onClick: () => save({ ...opps, suggestions: opps.suggestions.map((x) => ({ ...x, selected: x.id === s.id && !s.selected })) }) }, s.selected ? t('match.unchoose') : t('match.choose')),
           h('button', { class: 'btn', type: 'button', onClick: () => editHolder.replaceChildren(editForm(s)) }, t('common.edit')),
           h('button', { class: 'btn btn--danger', type: 'button', onClick: async () => {
             if (await confirmDialog({ title: t('match.removeConfirmTitle'), message: t('match.removeConfirmMsg', { title: s.title }), confirmLabel: t('match.removeIdea'), danger: true }))

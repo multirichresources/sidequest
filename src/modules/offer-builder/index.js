@@ -7,6 +7,7 @@ import { t } from '../../i18n/index.js';
 import { validateOffer } from '../../core/validation.js';
 import { generateOfferDescription, missingOfferFields } from '../../engines/offer.js';
 import { noProjectCard, saveModule } from '../shared.js';
+import { suggestionTitle } from '../opportunity-matcher/index.js';
 
 export function offerBuilderModule({ store }) {
   return {
@@ -16,12 +17,12 @@ export function offerBuilderModule({ store }) {
       if (!project) return (root.append(noProjectCard()), root);
       const o = project.offer ?? {};
       const chosen = project.opportunities?.suggestions?.find((s) => s.selected);
-      root.append(h('p', null, t('offer.intro')));
+      root.append(h('p', { class: 'lead' }, t('offer.intro')));
       if (!project.offer && chosen) root.append(banner(t('offer.prefill'), 'info'));
 
       const lines = (a) => (a || []).join('\n');
       const f = {
-        serviceName: field({ label: t('offer.serviceName'), name: 'serviceName', value: o.serviceName ?? chosen?.title ?? '', required: true }),
+        serviceName: field({ label: t('offer.serviceName'), name: 'serviceName', value: o.serviceName ?? (chosen ? suggestionTitle(chosen) : ''), required: true }),
         customer: field({ label: t('offer.customer'), name: 'customer', value: o.customer ?? '', required: true, hint: t('offer.customerHint') }),
         problem: field({ label: t('offer.problem'), name: 'problem', type: 'textarea', value: o.problem ?? '', required: true }),
         scope: field({ label: t('offer.scope'), name: 'scope', type: 'textarea', value: o.scope ?? '', required: true }),
@@ -51,10 +52,12 @@ export function offerBuilderModule({ store }) {
         const r = validateOffer(read()); showErrors(r.errors);
         if (!r.ok) return f[Object.keys(r.errors)[0]].control.focus();
         saveModule(store, project, 'offer', { ...r.value, updatedAt: new Date().toISOString() }, { rerender, msgKey: 'offer.saved' }); } },
-        ...Object.values(f).slice(0, 8).map((x) => x.el),
-        h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onClick: generate }, t('offer.generate'))),
-        f.description.el, h('button', { class: 'btn btn--primary', type: 'submit' }, t('offer.save')));
-      root.append(card(null, form));
+        card(t('offer.sectionWho'), f.serviceName.el, f.customer.el, f.problem.el),
+        card(t('offer.sectionWhat'), f.scope.el, f.deliverables.el),
+        card(t('offer.sectionTerms'), f.turnaround.el, f.exclusions.el, f.requirements.el),
+        card(t('offer.sectionText'), h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onClick: generate }, t('offer.generate'))), f.description.el,
+          h('button', { class: 'btn btn--primary', type: 'submit' }, t('offer.save'))));
+      root.append(form);
 
       const missing = missingOfferFields(project.offer);
       root.append(banner(missing.length ? t('offer.incomplete', { items: missing.map((k) => t('offer.f.' + k)).join(', ') }) : t('offer.complete'), 'info'));

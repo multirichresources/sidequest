@@ -20,7 +20,7 @@ export function clientTrackerModule({ store }) {
       if (!project) return (root.append(noProjectCard()), root);
       const leads = project.leads ?? [];
       const saveLeads = (next, msgKey) => saveModule(store, project, 'leads', next, { rerender, msgKey });
-      root.append(h('p', null, t('tracker.intro')));
+      root.append(h('p', { class: 'lead' }, t('tracker.intro')));
 
       const sum = summarize(leads);
       if (leads.length) {

@@ -10,7 +10,7 @@ const dist = path.join(root, 'dist');
 if (!fs.existsSync(path.join(dist, 'index.html'))) { console.error('dist/ missing — run `npm run build` first (or use `npm run e2e`).'); process.exit(2); }
 
 const only = process.argv[2]; // optional: run a single flow, e.g. `node e2e/run.mjs a11y`
-const flows = ['skills-matcher', 'service', 'customer', 'a11y', 'resilience', 'subpath'].filter((f) => !only || f === only);
+const flows = ['skills-matcher', 'service', 'customer', 'navigation', 'a11y', 'resilience', 'subpath'].filter((f) => !only || f === only);
 const { chromium } = loadPlaywright();
 const browser = await chromium.launch();
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sidequest-e2e-'));

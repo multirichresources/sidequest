@@ -4,7 +4,8 @@
 
 SIDEQUEST is a workflow. It does **not** promise customers, sales or any income.
 
-> Status: **Sprint 1 (Foundation)** — shell, navigation, state/storage, profile & project model. Other modules are placeholders. Specification and progress: Issue #1.
+> Status: **Sprint 2 (Skill intelligence)** — Skill Scanner, rules-based Opportunity Matcher, BM-first UI. Offer, Pricing, Portfolio, Client Finder and Tracker are placeholders. Specification and progress: Issue #1.
+> UI language: Bahasa Melayu (texts in `src/i18n/ms.js`; add `en.js` for English later).
 
 ## Setup
 Requires Node.js 20+.
@@ -25,5 +26,5 @@ All data stays in your browser (`localStorage`, key `sidequest:v1`). No backend,
 2. Actions → *Deploy to GitHub Pages* → *Run workflow* (runs tests, builds, deploys).
 
 ## Structure
-`src/core` (router, state, storage, validation, export) · `src/modules/*` (UI per module) · `src/engines` (pure domain logic, Sprint 2+) · `src/data` (catalogues, Sprint 2+) · `src/components` · `src/styles` · `tests/` · `docs/`.
+`src/core` (router, state, storage, validation, export) · `src/modules/*` (UI per module) · `src/engines` (pure domain logic: matching) · `src/data` (skill categories, service catalogue — no prices/demand) · `src/i18n` · `src/components` · `src/styles` · `tests/` · `docs/`.
 UI never touches `localStorage` directly; only `core/storage.js` does.

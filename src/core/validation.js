@@ -1,35 +1,36 @@
+import { SKILL_CATEGORIES, PROFICIENCY_LEVELS, WORK_MODES, EVIDENCE_STATUSES } from '../data/skill-categories.js';
 // Pure validation helpers. Each returns { ok, errors: { field: message } }.
 export function required(value) {
   return typeof value === 'string' ? value.trim().length > 0 : value != null;
 }
 
-export function validateName(name, { label = 'Name', max = 80 } = {}) {
+// Validation returns error CODES (i18n keys or short codes); the UI translates them.
+export function validateName(name, { requiredKey = 'err.required', longKey = 'err.tooLong', max = 80 } = {}) {
   const errors = {};
   const v = typeof name === 'string' ? name.trim() : '';
-  if (!v) errors.name = `${label} is required.`;
-  else if (v.length > max) errors.name = `${label} must be ${max} characters or fewer.`;
+  if (!v) errors.name = requiredKey;
+  else if (v.length > max) errors.name = longKey;
   return { ok: Object.keys(errors).length === 0, errors, value: v };
 }
 
 export function validateProfile(input = {}) {
-  const r = validateName(input.name, { label: 'Profile name' });
+  const r = validateName(input.name, { requiredKey: 'err.profileNameRequired', longKey: 'err.profileNameLong' });
   return { ok: r.ok, errors: r.errors, value: { name: r.value } };
 }
 
 export function validateProject(input = {}) {
-  const r = validateName(input.name, { label: 'Project name' });
+  const r = validateName(input.name, { requiredKey: 'err.projectNameRequired', longKey: 'err.projectNameLong' });
   const errors = { ...r.errors };
   const notes = typeof input.notes === 'string' ? input.notes.trim() : '';
-  if (notes.length > 1000) errors.notes = 'Notes must be 1000 characters or fewer.';
+  if (notes.length > 1000) errors.notes = 'err.notesLong';
   return { ok: Object.keys(errors).length === 0, errors, value: { name: r.value, notes } };
 }
 
-export function validateNumber(value, { min = -Infinity, max = Infinity, label = 'Value' } = {}) {
-  if (value === '' || value == null) return { ok: false, error: `${label} is required.` };
+export function validateNumber(value, { min = -Infinity, max = Infinity } = {}) {
+  if (value === '' || value == null) return { ok: false, error: 'err.required' };
   const n = Number(value);
-  if (!Number.isFinite(n)) return { ok: false, error: `${label} must be a number.` };
-  if (n < min) return { ok: false, error: `${label} must be at least ${min}.` };
-  if (n > max) return { ok: false, error: `${label} must be at most ${max}.` };
+  if (!Number.isFinite(n)) return { ok: false, error: 'err.number' };
+  if (n < min || n > max) return { ok: false, error: 'err.range' };
   return { ok: true, value: n };
 }
 
@@ -52,4 +53,50 @@ export function validateSnapshot(data) {
     }
   }
   return { ok: errors.length === 0, errors };
+}
+
+// ---------- Skill Scanner ----------
+
+export function validateSkill(input = {}) {
+  const errors = {};
+  const name = String(input.name ?? '').trim();
+  if (!name) errors.name = 'required';
+  else if (name.length > 80) errors.name = 'tooLong';
+  const categoryId = input.categoryId;
+  if (!SKILL_CATEGORIES.includes(categoryId)) errors.categoryId = 'required';
+  const customCategory = String(input.customCategory ?? '').trim();
+  if (categoryId === 'custom') {
+    if (!customCategory) errors.customCategory = 'required';
+    else if (customCategory.length > 40) errors.customCategory = 'tooLong';
+  }
+  const proficiency = Number(input.proficiency);
+  if (!PROFICIENCY_LEVELS.includes(proficiency)) errors.proficiency = 'required';
+  const years = input.experienceYears === '' || input.experienceYears == null ? 0 : Number(input.experienceYears);
+  if (!Number.isFinite(years) || years < 0 || years > 60) errors.experienceYears = 'range';
+  const evidenceStatus = input.evidenceStatus || 'self-reported';
+  if (!EVIDENCE_STATUSES.includes(evidenceStatus)) errors.evidenceStatus = 'required';
+  const evidenceNote = String(input.evidenceNote ?? '').trim();
+  if (evidenceStatus === 'evidence-provided' && !evidenceNote) errors.evidenceNote = 'required';
+  if (evidenceNote.length > 300) errors.evidenceNote = 'tooLong';
+  return {
+    ok: Object.keys(errors).length === 0, errors,
+    value: { name, categoryId, customCategory: categoryId === 'custom' ? customCategory : '', proficiency, experienceYears: years, evidenceStatus, evidenceNote },
+  };
+}
+
+export function parseEquipment(text) {
+  return [...new Set(String(text ?? '').split(/[\n,;]/).map((x) => x.trim()).filter(Boolean))].slice(0, 30);
+}
+
+export function validateWorkProfile(input = {}) {
+  const errors = {};
+  const hours = Number(input.hoursPerWeek);
+  if (input.hoursPerWeek === '' || input.hoursPerWeek == null) errors.hoursPerWeek = 'required';
+  else if (!Number.isFinite(hours) || hours <= 0 || hours > 100) errors.hoursPerWeek = 'range';
+  if (!WORK_MODES.includes(input.workMode)) errors.workMode = 'required';
+  const capital = Number(input.startingCapital);
+  if (input.startingCapital === '' || input.startingCapital == null) errors.startingCapital = 'required';
+  else if (!Number.isFinite(capital) || capital < 0 || capital > 10000000) errors.startingCapital = 'range';
+  const equipment = Array.isArray(input.equipment) ? input.equipment : parseEquipment(input.equipment);
+  return { ok: Object.keys(errors).length === 0, errors, value: { hoursPerWeek: hours, workMode: input.workMode, startingCapital: capital, equipment } };
 }

@@ -49,6 +49,7 @@ export function portfolioModule({ store }) {
       const p = project.portfolio ?? { realWork: [], packages: [], skillIds: [], includeOffer: true, sample: {} };
       const profile = store.activeProfile();
       root.append(h('p', { class: 'lead' }, t('portfolio.intro')));
+      if (project.portfolio?.autoDraft) root.append(banner(t('draft.banner'), 'info'));
       const skills = project.skills?.skills ?? [];
       const offerOk = project.offer && missingOfferFields(project.offer).length === 0;
 

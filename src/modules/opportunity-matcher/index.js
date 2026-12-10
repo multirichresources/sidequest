@@ -9,6 +9,7 @@ import { t } from '../../i18n/index.js';
 import { uid } from '../../core/id.js';
 import { matchServices, missingProfileData } from '../../engines/matching.js';
 import { SERVICE_CATALOGUE } from '../../data/service-catalogue.js';
+import { applyQuickDrafts } from '../shared.js';
 
 const svc = (id) => SERVICE_CATALOGUE.find((x) => x.id === id);
 
@@ -95,7 +96,8 @@ export function opportunityMatcherModule({ store }) {
         if (s.notes) el.append(h('p', null, h('strong', null, t('match.myNotes') + ': '), s.notes));
         const choose = () => save({ ...opps, suggestions: opps.suggestions.map((x) => ({ ...x, selected: x.id === s.id && !s.selected })) });
         el.append(editHolder, h('div', { class: 'row match-card__actions' },
-          s.selected ? h('a', { class: 'btn btn--accent', href: '#/offer' }, t('match.goOffer'), icon('chevronRight', 18)) : null,
+          s.selected ? h('button', { class: 'btn btn--accent', type: 'button', onClick: () => applyQuickDrafts(store, project, { profileName: store.activeProfile()?.name, ideaTitle: suggestionTitle(s) }) }, icon('plus', 18), t('draft.button')) : null,
+          s.selected ? h('a', { class: 'btn', href: '#/offer' }, t('match.goOffer'), icon('chevronRight', 18)) : null,
           h('button', { class: s.selected ? 'btn' : 'btn btn--primary', type: 'button', onClick: choose }, s.selected ? t('match.unchoose') : t('match.choose')),
           h('button', { class: 'btn', type: 'button', onClick: () => editHolder.replaceChildren(editForm(s)) }, t('common.edit')),
           h('button', { class: 'btn btn--danger', type: 'button', onClick: async () => {

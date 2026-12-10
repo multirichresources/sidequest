@@ -28,3 +28,31 @@ export const SERVICE_CATALOGUE = [
   s('customer-support', 'Customer support', ['communication', 'administrative'], ['pelanggan', 'customer service', 'customer support', 'chat', 'khidmat pelanggan', 'aduan'], ['Jawab pertanyaan pelanggan', 'Sediakan templat jawapan', 'Susun log aduan'], ['telefon', 'komputer'], ['online'], 5, 'none', ['perniagaan kecil', 'penjual online']),
   s('pro-consulting', 'Konsultasi dalam bidang profesional sendiri', ['professional'], ['perunding', 'konsultan', 'consult', 'consulting', 'perundangan', 'projek', 'project', 'pengurusan', 'strategi'], ['Sesi konsultasi terhad', 'Semak dokumen', 'Cadangkan langkah seterusnya'], ['komputer'], ['online', 'either'], 3, 'none', ['pengusaha kecil', 'individu']),
 ];
+
+// A typical problem each service type helps with — a starting sentence for drafts that the user is expected to edit.
+// It describes a situation, not demand: it does not say how many people have it or will pay for it.
+const PROBLEMS = {
+  'content-writing': 'Tiada masa atau kemahiran untuk menulis kandungan yang jelas dan konsisten.',
+  'social-media': 'Akaun media sosial jarang dikemas kini dan tiada jadual posting.',
+  'graphic-design': 'Bahan promosi nampak tidak kemas atau tidak konsisten.',
+  'video-editing': 'Ada rakaman video tetapi tiada masa untuk menyuntingnya.',
+  photography: 'Gambar produk atau acara kurang jelas dan kurang menarik.',
+  'virtual-assistant': 'Kerja admin seperti emel dan jadual mengambil masa daripada kerja utama.',
+  'spreadsheet-reports': 'Data jualan dan stok bertaburan, jadi sukar nampak ringkasan bulanan.',
+  'basic-bookkeeping': 'Rekod transaksi dan resit tidak tersusun.',
+  tutoring: 'Pelajar perlukan bimbingan tambahan dalam subjek tertentu.',
+  workshops: 'Pasukan atau ahli perlukan latihan praktikal dalam satu skill.',
+  translation: 'Dokumen atau audio perlu diterjemah atau ditranskrip dengan tepat.',
+  'simple-web': 'Belum ada laman web ringkas untuk dikongsi dengan pelanggan.',
+  'it-support': 'Masalah komputer atau peranti mengganggu kerja harian.',
+  automation: 'Kerja spreadsheet yang sama diulang secara manual setiap minggu.',
+  repairs: 'Kerosakan kecil di rumah tertangguh kerana tiada masa atau alatan.',
+  'food-orders': 'Perlukan makanan untuk majlis kecil tanpa perlu masak sendiri.',
+  sewing: 'Pakaian perlu dialter atau dibaiki supaya muat dan boleh dipakai semula.',
+  'home-organizing': 'Ruang rumah atau pejabat bersepah dan sukar diurus.',
+  'career-docs': 'CV dan profil kerjaya tidak menonjolkan pengalaman sebenar.',
+  presenting: 'Majlis atau pembentangan perlukan pengacara atau slaid yang kemas.',
+  'customer-support': 'Pertanyaan pelanggan lambat dijawab kerana pemilik sibuk.',
+  'pro-consulting': 'Perlukan pandangan pakar untuk langkah seterusnya dalam bidang tertentu.',
+};
+for (const svc of SERVICE_CATALOGUE) svc.problem = PROBLEMS[svc.id] ?? '';

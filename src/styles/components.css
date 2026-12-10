@@ -43,8 +43,9 @@ legend { font-weight: 700; padding: 0 var(--space-2); }
 .check input { width: 1.375rem; height: 1.375rem; accent-color: var(--c-primary); }
 input[type="file"], input[type="date"] { font: inherit; }
 textarea[readonly] { width: 100%; font: inherit; padding: var(--space-2); border: 1.5px solid var(--c-border); border-radius: var(--radius); background: var(--c-surface-2); color: var(--c-text); }
-.subform { background: var(--c-surface-2); border: 1px dashed var(--c-border-strong); border-radius: var(--radius); padding: var(--space-3); margin: var(--space-3) 0; }
-.subform h3 { margin-top: 0; }
+.subform, .quick-add { background: var(--c-surface-2); border: 1px dashed var(--c-border-strong); border-radius: var(--radius); padding: var(--space-3); margin: var(--space-3) 0; }
+.subform h3, .quick-add h3 { margin-top: 0; }
+.quick-add .field input, .quick-add .field select { background: var(--c-bg); }
 .subform .field input, .subform .field textarea, .subform .field select { background: var(--c-bg); }
 
 /* segmented control (radio group) */

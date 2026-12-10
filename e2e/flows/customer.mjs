@@ -8,7 +8,7 @@ export default async function (t) {
   const require = (m) => (m === 'fs' ? fs : null);
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] }); const p = await ctx.newPage();
   p.on('console', m => m.type() === 'error' && errs.push(m.text())); p.on('pageerror', e => errs.push(String(e)));
-  const U = './#/';
+  const U = './#/'; const googleHits = []; p.on('request', (r) => { if (/google\./.test(r.url())) googleHits.push(r.url()); });
   await p.goto(U + 'dashboard'); await p.fill('input[name=name]', 'Aisyah'); await p.click('button:has-text("Cipta profil")');
   await p.fill('details.add input[name=name]', 'Ujian'); await p.click('details.add button[type=submit]');
   ok('mobile bottom bar has exactly 4 tabs', await p.locator('.tabs a').count() === 4);
@@ -29,6 +29,18 @@ export default async function (t) {
   await p.check('#show_moved'); ok('moved prospects can be shown again, labelled "Sudah dalam Tracker"', await p.locator('.prospects li:has-text("Butik Aira") .tag--ok').count() === 1);
   const inTracker = await p.evaluate(() => JSON.parse(localStorage.getItem('sidequest:v1')).projects[0].leads.map((l) => `${l.name}|${l.status}`));
   ok('the Tracker received a New Lead with the same name', inTracker.includes('Butik Aira|new'));
+  // ---- Google / Maps search links + quick add (the app never fetches or stores results)
+  ok('search card: no link until a customer type is given', await (async () => { await p.fill('input[name=searchType]', ''); return await p.locator('a:has-text("Buka di Google Maps")').count() === 0; })());
+  await p.fill('input[name=searchType]', 'Kedai runcit'); await p.fill('input[name=searchArea]', 'Shah Alam'); await p.locator('input[name=searchArea]').blur();
+  const maps = p.locator('a:has-text("Buka di Google Maps")'); const web = p.locator('a:has-text("Buka di Google"):not(:has-text("Maps"))');
+  ok('Maps link = official search URL with type + area, opens in a new tab safely', (await maps.getAttribute('href')) === 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Kedai runcit Shah Alam') && (await maps.getAttribute('target')) === '_blank' && (await maps.getAttribute('rel')).includes('noopener'));
+  ok('Google link = web search URL, new tab, noreferrer', (await web.getAttribute('href')).startsWith('https://www.google.com/search?q=') && (await web.getAttribute('rel')).includes('noreferrer'));
+  ok('the area is remembered on the device', await p.evaluate(() => JSON.parse(localStorage.getItem('sidequest:v1')).projects[0].outreach.area) === 'Shah Alam');
+  await p.click('.quick-add button[type=submit]'); ok('quick add needs a name', await p.locator('.quick-add input[name=quickName][aria-invalid=true]').count() === 1);
+  await p.fill('.quick-add input[name=quickName]', 'Kedai Maju Jaya'); await p.click('.quick-add button[type=submit]'); await p.waitForSelector('.prospects li:has-text("Kedai Maju Jaya")');
+  const qa = await p.evaluate(() => JSON.parse(localStorage.getItem('sidequest:v1')).projects[0].prospects.find((x) => x.name === 'Kedai Maju Jaya'));
+  ok('quick add saves category = type, source = Google Maps, notes = area', qa.category === 'Kedai runcit' && qa.source === 'Google Maps' && qa.notes === 'Shah Alam');
+  ok('no request to Google is ever made by the app', !googleHits.length);
   await p.locator('#chk_1').check(); await p.locator('#chk_3').check(); await p.reload(); await p.waitForSelector('#chk_1');
   ok('outreach checklist ticks persist (and nothing is sent)', await p.locator('#chk_1').isChecked() && await p.locator('#chk_3').isChecked() && !(await p.locator('#chk_2').isChecked()));
   await p.fill('input[name=nama]', ''); 

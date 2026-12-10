@@ -11,6 +11,7 @@ import { dashboardModule } from './modules/dashboard/index.js';
 import { skillScannerModule } from './modules/skill-scanner/index.js';
 import { opportunityMatcherModule } from './modules/opportunity-matcher/index.js';
 import { missingOfferFields } from './engines/offer.js';
+import { validatePricingInput } from './core/validation.js';
 import { offerBuilderModule } from './modules/offer-builder/index.js';
 import { pricingModule } from './modules/pricing/index.js';
 import { portfolioModule } from './modules/portfolio/index.js';
@@ -26,7 +27,7 @@ const modules = [
   { key: 'skills', mod: skillScannerModule({ store }), ready: true, progress: (p) => p.skills?.skills?.length > 0 },
   { key: 'opportunities', mod: opportunityMatcherModule({ store }), ready: true, progress: (p) => p.opportunities?.suggestions?.length > 0 },
   { key: 'offer', mod: offerBuilderModule({ store }), ready: true, progress: (p) => p.offer && missingOfferFields(p.offer).length === 0 },
-  { key: 'pricing', mod: pricingModule({ store }), ready: true, progress: (p) => p.pricing },
+  { key: 'pricing', mod: pricingModule({ store }), ready: true, progress: (p) => Boolean(p.pricing) && validatePricingInput(p.pricing).ok },
   { key: 'portfolio', mod: portfolioModule({ store }), ready: true, progress: (p) => p.portfolio?.updatedAt },
   { key: 'finder', mod: clientFinderModule({ store }), ready: true, progress: (p) => p.outreach?.templates?.length > 0 || p.prospects?.length > 0 },
   { key: 'tracker', mod: clientTrackerModule({ store }), ready: true, progress: (p) => p.leads?.length > 0 },

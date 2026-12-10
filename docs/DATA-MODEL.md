@@ -41,3 +41,12 @@ project.portfolio.packages = [{ id, name, description, price: number | '' }]    
 project.outreach.checks = { "1": true, ... }                                         // checklist ticks
 ```
 Moving a prospect to the Tracker appends a New Lead (same name, source → channel, notes) and sets `moved: true`; the prospect is never deleted automatically. The sanitizer validates all three on load/import.
+
+## Quick draft + search additions (additive; schemaVersion still 1)
+```
+project.offer.autoDraft = true       // set by "Sediakan draf semua langkah"; dropped when the user saves the final step
+project.pricing.autoDraft = true     // draft holds only targetMarginPct: 20; hours, rate, jobs, price stay '' (the user's own numbers)
+project.portfolio.autoDraft = true   // package price copied only from the user's own valid pricing, else ''
+project.outreach.area = 'Shah Alam'  // max 60 chars; used only to build Google / Maps search links
+```
+Catalogue entries (`src/data/service-catalogue.js`) carry a neutral `problem` sentence (no price, demand or income words — unit-tested). Drafts fill **only empty** modules and never overwrite user data. The app builds search URLs (`searchLinks(type, area)`) but never fetches, reads or stores search results; a quick-added prospect is a normal manual record (category = type, source = Google Maps / Carian Google, notes = area). All outreach writers (area, checklist, templates) merge into the latest stored copy so they never overwrite each other.

@@ -56,3 +56,31 @@ const PROBLEMS = {
   'pro-consulting': 'Perlukan pandangan pakar untuk langkah seterusnya dalam bidang tertentu.',
 };
 for (const svc of SERVICE_CATALOGUE) svc.problem = PROBLEMS[svc.id] ?? '';
+
+// Kinds of PLACES that tend to show up on Google Maps for each service type — search words only.
+// They say where to look, not that anyone there needs or will pay for the service.
+export const MAP_PLACES = {
+  'content-writing': ['agensi pemasaran', 'kedai bunga', 'butik', 'kafe'],
+  'social-media': ['kafe', 'kedai makan', 'butik', 'salun'],
+  'graphic-design': ['kedai makan', 'kafe', 'kedai percetakan', 'butik'],
+  'video-editing': ['studio fotografi', 'gym', 'kafe', 'butik'],
+  photography: ['butik', 'kedai kek', 'kafe', 'dewan majlis'],
+  'virtual-assistant': ['pejabat guaman', 'agensi hartanah', 'klinik', 'pejabat perunding'],
+  'spreadsheet-reports': ['kedai runcit', 'kedai hardware', 'kedai alat ganti', 'pemborong'],
+  'basic-bookkeeping': ['kedai runcit', 'kedai makan', 'bengkel kereta', 'kedai hardware'],
+  tutoring: ['pusat tuisyen', 'taska', 'tadika', 'sekolah'],
+  workshops: ['pusat komuniti', 'koperasi', 'pusat latihan', 'masjid'],
+  translation: ['agensi pelancongan', 'pejabat guaman', 'klinik', 'agensi pekerjaan'],
+  'simple-web': ['klinik', 'bengkel kereta', 'kedai bunga', 'homestay'],
+  'it-support': ['pejabat kecil', 'klinik', 'pusat tuisyen', 'kedai percetakan'],
+  automation: ['pemborong', 'kedai alat ganti', 'agensi hartanah', 'syarikat logistik'],
+  repairs: ['homestay', 'kedai makan', 'pejabat kecil', 'taska'],
+  'food-orders': ['pejabat', 'dewan majlis', 'masjid', 'sekolah'],
+  sewing: ['butik', 'kedai pakaian', 'kedai kain', 'butik pengantin'],
+  'home-organizing': ['homestay', 'pejabat kecil', 'taska', 'kedai runcit'],
+  'career-docs': ['agensi pekerjaan', 'kolej', 'universiti', 'pusat latihan'],
+  presenting: ['dewan majlis', 'butik pengantin', 'perancang perkahwinan', 'hotel'],
+  'customer-support': ['kedai online', 'agensi pelancongan', 'homestay', 'klinik'],
+  'pro-consulting': ['syarikat kecil', 'koperasi', 'pejabat perunding', 'kilang'],
+};
+export const GENERIC_MAP_PLACES = ['kedai runcit', 'kedai makan', 'butik', 'pejabat kecil'];

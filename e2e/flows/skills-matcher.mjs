@@ -49,7 +49,12 @@ export default async function (t) {
   await p.goto('./#/skills'); await p.waitForSelector('button:has-text("Simpan butiran kerja")');
   await p.click('button:has-text("Simpan butiran kerja")'); ok('work profile errors', await p.locator('form:has(button:has-text("Simpan butiran kerja")) .field__error').count() >= 2);
   await p.fill('input[name=equipment]', 'komputer, telefon'); await p.fill('input[name=hoursPerWeek]', '8'); await p.selectOption('select[name=workMode]', 'online'); await p.fill('input[name=startingCapital]', '0');
-  await p.click('button:has-text("Simpan butiran kerja")'); await p.waitForSelector('svg.radar');
+  await p.click('button:has-text("Simpan butiran kerja")');
+  await p.waitForSelector('.scan[role=status]'); ok('saving the work profile plays the scan (live status, radar sweep, the user\'s own skill names)', await p.locator('.scan .scan__radar').count() === 1 && /Mengimbas|Mengira|Menyusun/.test(await p.locator('.scan__phrase').innerText()));
+  const t0 = Date.now(); await p.waitForSelector('svg.radar'); const took = Date.now() - t0;
+  ok(`result pops in after about 2–3 s (${took} ms), scan panel gone`, took > 1200 && took < 4000 && await p.locator('.scan').count() === 0);
+  ok('focus moves to the result heading', await p.evaluate(() => document.activeElement?.tagName) === 'H2');
+  await p.reload(); await p.waitForSelector('svg.radar'); ok('revisiting the summary shows it at once (no replay)', await p.locator('.scan').count() === 0);
   // ---- step 4: summary ----
   ok('summary shows a radar chart (3 categories) with an accessible text label', await p.locator('svg.radar[role=img][aria-label*="penilaian sendiri"]').count() === 1);
   ok('the same data is also shown as text bars', await p.locator('.bars li').count() === 3);

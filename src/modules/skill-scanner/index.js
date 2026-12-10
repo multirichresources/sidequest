@@ -6,6 +6,7 @@ import { confirmDialog } from '../../components/modal.js';
 import { notify } from '../../components/notifications.js';
 import { icon } from '../../components/icons.js';
 import { radarChart } from '../../components/charts.js';
+import { scanReveal } from '../../components/scan-reveal.js';
 import { t } from '../../i18n/index.js';
 import { uid } from '../../core/id.js';
 import { validateSkill, validateWorkProfile, parseEquipment } from '../../core/validation.js';
@@ -18,6 +19,7 @@ export const emptyScanner = () => ({ skills: [], equipment: [], hoursPerWeek: nu
 
 // UI-only wizard state: which of the 4 steps is open (reset when the project changes).
 let step = null; let stepProject = null;
+let scanNext = false; // play the scan animation once, right after the work profile is saved
 let presetCat = 'digital'; // remembered so adding several skills in one category does not reset the picker
 
 // Radio group styled as a segmented control; no option is pre-selected unless the user already chose one.
@@ -155,7 +157,7 @@ export function skillScannerModule({ store }) {
           const r = validateWorkProfile({ hoursPerWeek: w.hoursPerWeek.control.value, workMode: w.workMode.control.value, startingCapital: w.startingCapital.control.value, equipment: parseEquipment(w.equipment.control.value) });
           Object.entries(w).forEach(([k, x]) => x.setError(errText(r.errors[k])));
           if (!r.ok) return w[Object.keys(r.errors)[0]].control.focus();
-          persist({ ...data, ...r.value }, 'scanner.workSaved', 4); } },
+          scanNext = true; persist({ ...data, ...r.value }, 'scanner.workSaved', 4); } },
           card(t('scanner.work'), w.equipment.el, h('div', { class: 'field-grid field-grid--2' }, w.hoursPerWeek.el, w.workMode.el), w.startingCapital.el),
           nav(back(2), h('button', { class: 'btn btn--primary', type: 'submit' }, t('scanner.saveWork'), icon('chevronRight', 18)))));
       }
@@ -181,7 +183,11 @@ export function skillScannerModule({ store }) {
         const work = card(t('scanner.summary.work'), h('p', null, [t('scanner.summary.hours', { h: data.hoursPerWeek }), t('mode.' + data.workMode), t('scanner.summary.capital', { c: data.startingCapital })].join(' · ')),
           h('p', { class: 'muted' }, data.equipment.length ? t('scanner.summary.equipment', { e: data.equipment.join(', ') }) : t('scanner.summary.noEquipment')),
           h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onClick: () => go(1) }, `${t('scanner.summary.editStep')}: ${t('scanner.step.1')}`), h('button', { class: 'btn', type: 'button', onClick: () => go(2) }, `${t('scanner.summary.editStep')}: ${t('scanner.step.2')}`), h('button', { class: 'btn', type: 'button', onClick: () => go(3) }, `${t('scanner.summary.editStep')}: ${t('scanner.step.3')}`)));
-        root.append(profile, h('div', { class: 'dash-grid' }, top, work), h('p', null, h('a', { class: 'btn btn--accent', href: '#/opportunities' }, t('scanner.summary.goIdeas'), icon('chevronRight', 18))));
+        const result = [profile, h('div', { class: 'dash-grid' }, top, work), h('p', null, h('a', { class: 'btn btn--accent', href: '#/opportunities' }, t('scanner.summary.goIdeas'), icon('chevronRight', 18)))];
+        if (scanNext) {
+          scanNext = false;
+          root.append(scanReveal(result, { items: data.skills.map((x) => x.name), phrases: [t('scan.phrase1'), t('scan.phrase2'), t('scan.phrase3')] }));
+        } else root.append(...result);
       }
       return root;
     },

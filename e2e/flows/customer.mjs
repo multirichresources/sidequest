@@ -31,6 +31,7 @@ export default async function (t) {
   ok('the Tracker received a New Lead with the same name', inTracker.includes('Butik Aira|new'));
   // ---- Google / Maps search links + quick add (the app never fetches or stores results)
   ok('search card: no link until a customer type is given', await (async () => { await p.fill('input[name=searchType]', ''); return await p.locator('a:has-text("Buka di Google Maps")').count() === 0; })());
+  await p.locator('button.chip:has-text("butik")').first().click(); ok('place chips fill the type with a Maps-friendly word', (await p.inputValue('input[name=searchType]')) === 'butik');
   await p.fill('input[name=searchType]', 'Kedai runcit'); await p.fill('input[name=searchArea]', 'Shah Alam'); await p.locator('input[name=searchArea]').blur();
   const maps = p.locator('a:has-text("Buka di Google Maps")'); const web = p.locator('a:has-text("Buka di Google"):not(:has-text("Maps"))');
   ok('Maps link = official search URL with type + area, opens in a new tab safely', (await maps.getAttribute('href')) === 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Kedai runcit Shah Alam') && (await maps.getAttribute('target')) === '_blank' && (await maps.getAttribute('rel')).includes('noopener'));

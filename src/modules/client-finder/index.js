@@ -11,7 +11,7 @@ import { notify } from '../../components/notifications.js';
 import { t } from '../../i18n/index.js';
 import { validateOutreach } from '../../core/validation.js';
 import { CHANNELS, DEFAULT_TEMPLATES, TEMPLATE_KINDS, GENERIC_PROSPECT_TYPES } from '../../data/outreach.js';
-import { SERVICE_CATALOGUE } from '../../data/service-catalogue.js';
+import { SERVICE_CATALOGUE, MAP_PLACES, GENERIC_MAP_PLACES } from '../../data/service-catalogue.js';
 import { fillTemplate, buildPrompt, PROMPT_KINDS } from '../../engines/prompt.js';
 import { noProjectCard, saveModule } from '../shared.js';
 
@@ -23,6 +23,12 @@ export function prospectTypes(project) {
   const svc = chosen && SERVICE_CATALOGUE.find((x) => x.id === chosen.serviceId);
   if (svc) out.push(...svc.customers);
   return [...new Set(out.length ? out : GENERIC_PROSPECT_TYPES)];
+}
+
+// Search words for Google Maps: kinds of places for the chosen service (catalogue), else a generic list.
+export function mapPlaces(project) {
+  const chosen = project.opportunities?.suggestions?.find((s) => s.selected && s.serviceId);
+  return (chosen && MAP_PLACES[chosen.serviceId]) || GENERIC_MAP_PLACES;
 }
 
 async function copy(text, okKey, failKey, area) {
@@ -48,9 +54,11 @@ export function clientFinderModule({ store }) {
       const latestOutreach = () => store.activeProject()?.outreach ?? project.outreach ?? { vars: {}, templates: [], checks: {} };
       function searchCard() {
         const outreach = latestOutreach();
-        const types = [...new Set(prospectTypes(project))];
+        const places = mapPlaces(project);
+        const types = [...new Set([...places, ...prospectTypes(project)])];
         const listId = `stypes_${uid('d')}`;
-        const type = field({ label: t('finder.searchType'), name: 'searchType', value: types[0] ?? '', attrs: { list: listId } });
+        const type = field({ label: t('finder.searchType'), name: 'searchType', value: places[0], hint: t('finder.searchTypeHint'), attrs: { list: listId } });
+        type.el.append(h('div', { class: 'row chips-row', role: 'group', 'aria-label': t('finder.searchPlaces') }, places.map((x) => h('button', { type: 'button', class: 'btn chip', onClick: () => { type.control.value = x; type.control.dispatchEvent(new Event('input')); } }, x))));
         const area = field({ label: t('finder.searchArea'), name: 'searchArea', value: outreach.area ?? '', hint: t('finder.searchAreaHint') });
         const links = h('div');
         const draw = () => {

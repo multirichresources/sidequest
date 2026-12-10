@@ -12,6 +12,8 @@ import { stepFact, pipelineCounts } from '../../engines/dashboard.js';
 import { skillSummary } from '../../engines/skill-profile.js';
 import { radarChart, progressRing } from '../../components/charts.js';
 import { STATUS_COLORS } from '../../components/status.js';
+import { isEmptyOffer } from '../../engines/quick-draft.js';
+import { applyQuickDrafts } from '../shared.js';
 import { suggestionTitle } from '../opportunity-matcher/index.js';
 
 export function dashboardModule({ store, modules }) {
@@ -94,6 +96,7 @@ export function dashboardModule({ store, modules }) {
       // ---- header ----
       root.append(...notices, h('p', { class: 'eyebrow' }, active ? t('dash.project', { project: active.name }) : t('dash.noProjects')), h('h1', null, t('dash.hello', { name: profile.name })));
 
+      const ideaTitle = (() => { const pick = active?.opportunities?.suggestions?.find((x) => x.selected); return pick ? suggestionTitle(pick) : undefined; })();
       // ---- left column: next step + journey (facts come only from saved data) ----
       const left = h('div');
       const ring = h('div', { class: 'ring', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': JOURNEY.length, 'aria-valuenow': done, 'aria-label': t('dash.progress', { done, total: JOURNEY.length }) },
@@ -102,7 +105,9 @@ export function dashboardModule({ store, modules }) {
         left.append(h('section', { class: 'next', 'aria-label': t('dash.nextLabel') }, h('div', { class: 'next__body' }, ring,
           h('div', { class: 'next__text' }, nextKey
             ? [h('p', { class: 'eyebrow' }, t('dash.nextLabel')), h('h2', null, t('nav.' + nextKey)), h('p', null, t('step.' + nextKey)),
-               h('a', { class: 'btn btn--accent', href: `#/${nextKey}` }, t('dash.continue', { step: t('nav.' + nextKey) }), icon('chevronRight', 18))]
+               (nextKey === 'offer' && ideaTitle && isEmptyOffer(active.offer))
+                 ? h('div', { class: 'row' }, h('button', { class: 'btn btn--accent', type: 'button', onClick: () => applyQuickDrafts(store, active, { profileName: profile.name, ideaTitle }) }, icon('plus', 18), t('draft.button')), h('a', { class: 'btn', href: '#/offer' }, t('dash.continue', { step: t('nav.offer') })))
+                 : h('a', { class: 'btn btn--accent', href: `#/${nextKey}` }, t('dash.continue', { step: t('nav.' + nextKey) }), icon('chevronRight', 18))]
             : [h('h2', null, t('dash.progress', { done, total: JOURNEY.length })), h('p', null, t('dash.allDone'))]))));
       } else {
         left.append(h('section', { class: 'next' }, h('h2', null, t('dash.noProjects')), h('p', null, t('dash.noProjectsText')),
@@ -110,7 +115,6 @@ export function dashboardModule({ store, modules }) {
             manage.open = true; const add = manage.querySelector('details.add'); if (add) add.open = true;
             manage.scrollIntoView({ block: 'start' }); manage.querySelector('details.add input[name=name]')?.focus(); } }, icon('plus', 18), t('dash.createProject'))));
       }
-      const ideaTitle = (() => { const pick = active?.opportunities?.suggestions?.find((x) => x.selected); return pick ? suggestionTitle(pick) : undefined; })();
       left.append(h('h2', null, t('dash.journey')), h('ol', { class: 'timeline' }, JOURNEY.map((key, i) => {
         const isDone = stepDone(key); const isNext = key === nextKey && active; const fact = stepFact(key, active, { ideaTitle });
         return h('li', { class: isDone ? 'done' : isNext ? 'current' : '' },

@@ -49,7 +49,12 @@ export default async function (t) {
   await p.goto('./#/skills'); await p.waitForSelector('button:has-text("Simpan butiran kerja")');
   await p.click('button:has-text("Simpan butiran kerja")'); ok('work profile errors', await p.locator('form:has(button:has-text("Simpan butiran kerja")) .field__error').count() >= 2);
   await p.fill('input[name=equipment]', 'komputer, telefon'); await p.fill('input[name=hoursPerWeek]', '8'); await p.selectOption('select[name=workMode]', 'online'); await p.fill('input[name=startingCapital]', '0');
-  await p.click('button:has-text("Simpan butiran kerja")'); await p.waitForSelector('svg.radar');
+  await p.click('button:has-text("Simpan butiran kerja")');
+  await p.waitForSelector('.scan[role=status]'); ok('saving the work profile plays the scan (live status, radar sweep, the user\'s own skill names)', await p.locator('.scan .scan__radar').count() === 1 && /Mengimbas|Mengira|Menyusun/.test(await p.locator('.scan__phrase').innerText()));
+  const t0 = Date.now(); await p.waitForSelector('svg.radar'); const took = Date.now() - t0;
+  ok(`result pops in after about 2–3 s (${took} ms), scan panel gone`, took > 1200 && took < 4000 && await p.locator('.scan').count() === 0);
+  ok('focus moves to the result heading', await p.evaluate(() => document.activeElement?.tagName) === 'H2');
+  await p.reload(); await p.waitForSelector('svg.radar'); ok('revisiting the summary shows it at once (no replay)', await p.locator('.scan').count() === 0);
   // ---- step 4: summary ----
   ok('summary shows a radar chart (3 categories) with an accessible text label', await p.locator('svg.radar[role=img][aria-label*="penilaian sendiri"]').count() === 1);
   ok('the same data is also shown as text bars', await p.locator('.bars li').count() === 3);
@@ -82,9 +87,31 @@ export default async function (t) {
   ok('formula: 5 parts per card, each within its max, and they add up to the shown score (±rounding)', sums.every((c) => c.parts.length === 5 && c.parts.every(([pts, max]) => pts >= 0 && pts <= max) && Math.abs(c.parts.reduce((a, [pts]) => a + pts, 0) - c.score) <= 1));
   ok('the "demand unverified" label is visible on every card', await p.locator('.match-card .unverified:visible').count() === await p.locator('.match-card').count());
   await engineCards.first().locator('button:has-text("Pilih idea ini")').click();
-  const cta = p.locator('.match-card.is-chosen a.btn--accent:has-text("Teruskan ke Offer Builder")'); ok('choosing an idea reveals the gold CTA (only one gold button on the page)', await cta.count() === 1 && await p.locator('main .btn--accent').count() === 1);
+  const draftBtn = p.locator('.match-card.is-chosen button.btn--accent:has-text("Sediakan draf semua langkah")');
+  const cta = p.locator('.match-card.is-chosen a:has-text("Teruskan ke Offer Builder")');
+  ok('choosing an idea reveals the gold "draft" button (the only gold button) plus a plain continue link', await draftBtn.count() === 1 && await p.locator('main .btn--accent').count() === 1 && await cta.count() === 1);
   const chosenTitle = await p.locator('.match-card.is-chosen h2').innerText(); await cta.click(); await p.waitForSelector('h1:has-text("Offer Builder")');
   ok('the CTA opens the Offer Builder with the service name pre-filled', (await p.inputValue('input[name=serviceName]')) === chosenTitle);
+  // ---- Draf pantas: fills only empty steps, marks them as drafts, invents no numbers
+  await p.goto('./#/opportunities'); await p.waitForSelector('.match-card.is-chosen');
+  await draftBtn.click(); await p.waitForSelector('h1:has-text("Offer Builder")');
+  const dp = await p.evaluate(() => { const pr = JSON.parse(localStorage.getItem('sidequest:v1')).projects[0]; return { offer: pr.offer, pricing: pr.pricing, portfolio: pr.portfolio }; });
+  ok('draft button fills Offer, Pricing and Portfolio, each flagged autoDraft', dp.offer?.autoDraft === true && dp.pricing?.autoDraft === true && dp.portfolio?.autoDraft === true);
+  ok('offer draft uses the chosen idea and has a problem, customer and deliverables', dp.offer.serviceName === chosenTitle && dp.offer.problem.length > 10 && dp.offer.customer.length > 0 && dp.offer.deliverables.length >= 1);
+  ok('pricing draft invents no numbers: only the 20% margin, hours/rate/price empty', dp.pricing.targetMarginPct === 20 && dp.pricing.hourlyRate === '' && dp.pricing.hoursPerJob === '' && dp.pricing.chosenPrice === '');
+  ok('offer page opens with the draft banner and the drafted name', await p.locator('.banner, [role=note]').filter({ hasText: 'Draf automatik' }).count() >= 1 && (await p.inputValue('input[name=serviceName]')) === chosenTitle);
+  if (!(await p.locator('input[name=turnaround]').count())) await p.click('.rail li:nth-child(3) button');
+  ok('the drafted offer opens at step 3 (turnaround), since steps 1–2 are filled', await p.locator('.rail li:nth-child(3).on').count() === 1);
+  await p.locator('button.chip:has-text("1 minggu")').click(); ok('turnaround quick chip fills the field', (await p.inputValue('input[name=turnaround]')) === '1 minggu');
+  await p.fill('input[name=turnaround]', '5 hari');
+  await p.goto('./#/pricing'); await p.waitForSelector('h1:has-text("Pricing")');
+  ok('pricing page shows the "fill your own rate" draft banner', await p.locator('text=SIDEQUEST tidak mencadangkan kadar').count() === 1);
+  await p.goto('./#/portfolio'); await p.waitForSelector('h1:has-text("Portfolio")');
+  ok('portfolio page shows the draft banner and a drafted headline', await p.locator('text=Draf automatik').count() >= 1 && (await p.inputValue('input[name=headline]')).includes(chosenTitle));
+  // user's own work is never overwritten by a second press
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('sidequest:v1')); d.projects[0].offer = { ...d.projects[0].offer, problem: 'Masalah saya sendiri', autoDraft: false }; localStorage.setItem('sidequest:v1', JSON.stringify(d)); });
+  await p.goto('./#/opportunities'); await p.reload(); await p.waitForSelector('.match-card.is-chosen'); await draftBtn.click(); await p.waitForSelector('.toast');
+  ok('a second press keeps the user\'s own offer text', await p.evaluate(() => JSON.parse(localStorage.getItem('sidequest:v1')).projects[0].offer.problem) === 'Masalah saya sendiri');
   await p.goto('./#/skills'); await p.click('.wizard button:has-text("1.")'); await p.locator('li:has-text("Excel") button:has-text("Padam")').click(); await p.keyboard.press('Escape'); ok('cancel delete keeps the skill', await p.locator('li:has-text("Excel")').count() === 1);
   await p.goto('./#/dashboard'); ok('dashboard journey shows ≥2 steps done', await p.locator('.timeline .done').count() >= 2);
   // keyboard: tab reaches skip link first

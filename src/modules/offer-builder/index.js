@@ -32,6 +32,7 @@ export function offerBuilderModule({ store }) {
       if (step == null || stepProject !== project.id) { step = (done.indexOf(false) + 1) || 4; stepProject = project.id; }
       root.append(h('p', { class: 'lead' }, t('offer.intro')));
       if (!project.offer && chosen) root.append(banner(t('offer.prefill'), 'info'));
+      if (saved.autoDraft) root.append(banner(t('draft.banner'), 'info'));
 
       // ---- fields of the open step only; values of the other steps live in `draft` (saved) ----
       const F = {
@@ -46,13 +47,15 @@ export function offerBuilderModule({ store }) {
         4: { description: field({ label: t('offer.description'), name: 'description', type: 'textarea', value: draft.description, hint: t('offer.descriptionHint') }) },
       };
       F[4].description.control.rows = 10;
+      // One-tap turnaround choices (the user can still type anything).
+      F[3].turnaround.el.append(h('div', { class: 'row chips-row', role: 'group', 'aria-label': t('offer.turnaroundQuick') }, ['offer.ta.3d', 'offer.ta.1w', 'offer.ta.2w'].map((k) => h('button', { type: 'button', class: 'btn chip', onClick: () => { F[3].turnaround.control.value = t(k); F[3].turnaround.control.dispatchEvent(new Event('input')); } }, t(k)))));
       const here = F[step];
       const readHere = () => Object.fromEntries(Object.entries(here).map(([k, x]) => [k, x.control.value]));
       const merged = () => validateOffer({ ...draft, ...readHere() }).value;
       const showErrors = (errors) => Object.entries(here).forEach(([k, x]) => x.setError(errText(errors[k])));
 
       // Save the draft (partial is fine) and move; never loses what was typed.
-      const move = (n, msgKey) => { const v = merged(); step = n; return saveModule(store, project, 'offer', { ...v, updatedAt: new Date().toISOString() }, { rerender, msgKey }); };
+      const move = (n, msgKey) => { const v = merged(); step = n; return saveModule(store, project, 'offer', { ...v, ...(saved.autoDraft ? { autoDraft: true } : {}), updatedAt: new Date().toISOString() }, { rerender, msgKey }); };
 
       // ---- left rail ----
       const rail = h('ol', { class: 'rail', 'aria-label': t('offer.railLabel') }, [1, 2, 3, 4].map((n) => h('li', { class: `${step === n ? 'on' : ''} ${done[n - 1] ? 'ok' : ''}` },

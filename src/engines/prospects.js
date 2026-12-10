@@ -15,3 +15,12 @@ export function prospectToLead(prospect, id, nowIso) {
 }
 
 export const distinct = (list, key) => [...new Set((list ?? []).map((p) => p[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+
+// Search links the USER opens in their own browser (Google's documented URL formats). SIDEQUEST never fetches,
+// reads or stores the results — the user adds the prospects they judge relevant.
+export function searchLinks(type, area) {
+  const query = [type, area].map((x) => String(x ?? '').trim()).filter(Boolean).join(' ');
+  if (!String(type ?? '').trim()) return null;
+  const q = encodeURIComponent(query);
+  return { query, maps: `https://www.google.com/maps/search/?api=1&query=${q}`, web: `https://www.google.com/search?q=${q}` };
+}

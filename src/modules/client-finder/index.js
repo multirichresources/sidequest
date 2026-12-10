@@ -3,7 +3,7 @@ import { card, emptyState, banner, accordion } from '../../components/cards.js';
 import { icon } from '../../components/icons.js';
 import { uid } from '../../core/id.js';
 import { validateProspect } from '../../core/validation.js';
-import { filterProspects, prospectToLead, distinct } from '../../engines/prospects.js';
+import { filterProspects, prospectToLead, distinct, searchLinks } from '../../engines/prospects.js';
 import { field } from '../../components/forms.js';
 import { errText } from '../../components/errors.js';
 import { confirmDialog } from '../../components/modal.js';
@@ -11,7 +11,7 @@ import { notify } from '../../components/notifications.js';
 import { t } from '../../i18n/index.js';
 import { validateOutreach } from '../../core/validation.js';
 import { CHANNELS, DEFAULT_TEMPLATES, TEMPLATE_KINDS, GENERIC_PROSPECT_TYPES } from '../../data/outreach.js';
-import { SERVICE_CATALOGUE } from '../../data/service-catalogue.js';
+import { SERVICE_CATALOGUE, MAP_PLACES, GENERIC_MAP_PLACES } from '../../data/service-catalogue.js';
 import { fillTemplate, buildPrompt, PROMPT_KINDS } from '../../engines/prompt.js';
 import { noProjectCard, saveModule } from '../shared.js';
 
@@ -23,6 +23,12 @@ export function prospectTypes(project) {
   const svc = chosen && SERVICE_CATALOGUE.find((x) => x.id === chosen.serviceId);
   if (svc) out.push(...svc.customers);
   return [...new Set(out.length ? out : GENERIC_PROSPECT_TYPES)];
+}
+
+// Search words for Google Maps: kinds of places for the chosen service (catalogue), else a generic list.
+export function mapPlaces(project) {
+  const chosen = project.opportunities?.suggestions?.find((s) => s.selected && s.serviceId);
+  return (chosen && MAP_PLACES[chosen.serviceId]) || GENERIC_MAP_PLACES;
 }
 
 async function copy(text, okKey, failKey, area) {
@@ -42,12 +48,47 @@ export function clientFinderModule({ store }) {
       const channelsAcc = accordion(t('finder.channels'), CHANNELS.map((c) => h('div', { class: 'channel' }, h('h3', null, c.name),
         h('p', null, h('strong', null, t('finder.how') + ': '), c.how), h('p', null, h('strong', null, t('finder.caution') + ': '), c.caution))), { iconName: 'finder' });
 
+
+      // ---- B1: build a Google / Google Maps search the user opens themselves; quick-add what they judge relevant ----
+      // outreach is written from three places (area, checklist, templates): always merge into the latest stored copy
+      const latestOutreach = () => store.activeProject()?.outreach ?? project.outreach ?? { vars: {}, templates: [], checks: {} };
+      function searchCard() {
+        const outreach = latestOutreach();
+        const places = mapPlaces(project);
+        const types = [...new Set([...places, ...prospectTypes(project)])];
+        const listId = `stypes_${uid('d')}`;
+        const type = field({ label: t('finder.searchType'), name: 'searchType', value: places[0], hint: t('finder.searchTypeHint'), attrs: { list: listId } });
+        type.el.append(h('div', { class: 'row chips-row', role: 'group', 'aria-label': t('finder.searchPlaces') }, places.map((x) => h('button', { type: 'button', class: 'btn chip', onClick: () => { type.control.value = x; type.control.dispatchEvent(new Event('input')); } }, x))));
+        const area = field({ label: t('finder.searchArea'), name: 'searchArea', value: outreach.area ?? '', hint: t('finder.searchAreaHint') });
+        const links = h('div');
+        const draw = () => {
+          const l = searchLinks(type.control.value, area.control.value);
+          links.replaceChildren(!l ? h('p', { class: 'muted' }, t('finder.searchNeedType')) : h('div', null, h('p', { class: 'muted' }, t('finder.searchQuery', { q: l.query })),
+            h('div', { class: 'row' },
+              h('a', { class: 'btn btn--primary', href: l.maps, target: '_blank', rel: 'noopener noreferrer' }, icon('finder', 16), t('finder.openMaps'), h('span', { class: 'sr-only' }, ` ${t('finder.newTab')}`)),
+              h('a', { class: 'btn', href: l.web, target: '_blank', rel: 'noopener noreferrer' }, t('finder.openWeb'), h('span', { class: 'sr-only' }, ` ${t('finder.newTab')}`)))));
+        };
+        type.control.addEventListener('input', draw); area.control.addEventListener('input', draw);
+        area.control.addEventListener('change', () => { store.setModule(project.id, 'outreach', { ...latestOutreach(), area: area.control.value.trim().slice(0, 60) }); });
+        // quick add: name only; category = the searched type, source = where they found it
+        const qName = field({ label: t('finder.pName'), name: 'quickName', required: true });
+        const qSource = field({ label: t('finder.pSource'), name: 'quickSource', value: t('finder.srcMaps'), options: [t('finder.srcMaps'), t('finder.srcWeb')].map((x) => ({ value: x, label: x })) });
+        const quick = h('form', { class: 'quick-add', novalidate: true, 'aria-label': t('finder.quickAdd'), onSubmit: (e) => {
+          e.preventDefault();
+          const r = validateProspect({ name: qName.control.value, category: type.control.value, source: qSource.control.value, notes: area.control.value ? area.control.value.trim() : '' });
+          qName.setError(errText(r.errors.name)); if (!r.ok) return qName.control.focus();
+          saveModule(store, project, 'prospects', [...(project.prospects ?? []), { id: uid('prospect'), ...r.value, createdAt: new Date().toISOString(), moved: false }], { rerender, msgKey: 'finder.prospectSaved' }); } },
+          h('h3', null, t('finder.quickAdd')), h('div', { class: 'field-grid field-grid--2' }, qName.el, qSource.el), h('button', { class: 'btn', type: 'submit' }, icon('plus', 16), t('finder.quickAddBtn')));
+        draw();
+        return card(t('finder.searchTitle'), h('p', { class: 'muted' }, t('finder.searchIntro')), h('div', { class: 'field-grid field-grid--2' }, type.el, area.el), h('datalist', { id: listId }, types.map((x) => h('option', { value: x }))), links, quick);
+      }
+
       function prospectWorkspace() {
         const prospects = project.prospects ?? [];
         const flt = { q: '', category: '', source: '', showMoved: false };
         const listHost = h('div'); const formHost = h('div');
         const categories = () => distinct(prospects, 'category');
-        const sources = [...CHANNELS.map((c) => c.name), t('finder.sourceOther')];
+        const sources = [t('finder.srcMaps'), t('finder.srcWeb'), ...CHANNELS.map((c) => c.name), t('finder.sourceOther')];
         const setProspects = (next, msgKey) => saveModule(store, project, 'prospects', next, { rerender, msgKey });
         const q = field({ label: t('finder.search'), name: 'prospectSearch' });
         const catSel = field({ label: t('finder.pCategory'), name: 'prospectFilterCategory', options: [{ value: '', label: t('finder.allCategories') }, ...categories().map((c) => ({ value: c, label: c }))] });
@@ -107,12 +148,13 @@ export function clientFinderModule({ store }) {
         const current = { ...(outreach.checks ?? {}) }; // updated on every tick so two quick ticks never overwrite each other
         const items = [1, 2, 3, 4, 5].map((i) => { const id = `chk_${i}`; const cb = h('input', { type: 'checkbox', id, checked: Boolean(current[i]), onChange: () => {
           if (cb.checked) current[i] = true; else delete current[i];
-          const r = store.setModule(project.id, 'outreach', { ...outreach, checks: { ...current } }); if (!r.ok) notify(t('common.saveFailed'), 'error'); } });
+          const r = store.setModule(project.id, 'outreach', { ...latestOutreach(), checks: { ...current } }); if (!r.ok) notify(t('common.saveFailed'), 'error'); } });
           return h('div', { class: 'check' }, cb, h('label', { for: id }, t('finder.check.' + i))); });
         return card(t('finder.checklistTitle'), h('p', { class: 'muted' }, t('finder.checklistHint')), ...items);
       }
 
       // ---- prospect records (manual; never scraped or invented) ----
+      root.append(searchCard());
       root.append(prospectWorkspace());
       root.append(checklistCard());
       root.append(rulesAcc, channelsAcc);
@@ -130,11 +172,12 @@ export function clientFinderModule({ store }) {
 
       const form = h('form', { novalidate: true, onSubmit: (e) => {
         e.preventDefault();
-        const r = validateOutreach({ vars: readVars(), templates: readTemplates(), checks: saved.checks });
+        const latest = latestOutreach();
+        const r = validateOutreach({ vars: readVars(), templates: readTemplates(), checks: latest.checks ?? {} });
         Object.entries(vf).forEach(([k, x]) => x.setError(errText(r.errors[k])));
         tf.forEach(({ f }, i) => f.setError(errText(r.errors['tpl' + i])));
         if (!r.ok) return;
-        saveModule(store, project, 'outreach', r.value, { rerender, msgKey: 'finder.saved' }); } },
+        saveModule(store, project, 'outreach', { ...r.value, ...(latest.area ? { area: latest.area } : {}) }, { rerender, msgKey: 'finder.saved' }); } },
         h('p', null, t('finder.templatesIntro')), ...Object.values(vf).map((x) => x.el),
         ...tf.map(({ tpl, f }) => h('div', { class: 'tpl' }, f.el, h('div', { class: 'row' },
           h('button', { class: 'btn', type: 'button', onClick: () => copy(fillTemplate(f.control.value, readVars()), 'finder.copied', 'finder.copyFail', f.control) }, `${t('finder.copy')}: ${t('finder.tpl.' + tpl.kind)}`),

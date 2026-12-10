@@ -42,12 +42,13 @@ export function sanitizeProject(p) {
 
   out.offer = !isObj(p.offer) ? null : {
     serviceName: str(p.offer.serviceName, 120), customer: str(p.offer.customer, 300), problem: str(p.offer.problem, 500), scope: str(p.offer.scope, 800), turnaround: str(p.offer.turnaround, 120),
-    description: str(p.offer.description, 3000), deliverables: strArr(p.offer.deliverables), exclusions: strArr(p.offer.exclusions), requirements: strArr(p.offer.requirements), updatedAt: str(p.offer.updatedAt, 40),
+    description: str(p.offer.description, 3000), deliverables: strArr(p.offer.deliverables), exclusions: strArr(p.offer.exclusions), requirements: strArr(p.offer.requirements), updatedAt: str(p.offer.updatedAt, 40), ...(p.offer.autoDraft === true ? { autoDraft: true } : {}),
   };
 
   out.pricing = !isObj(p.pricing) ? null : {
     hoursPerJob: numOrNull(p.pricing.hoursPerJob) ?? '', hourlyRate: numOrNull(p.pricing.hourlyRate) ?? '', jobsPerMonth: numOrNull(p.pricing.jobsPerMonth) ?? '',
     targetMarginPct: numOrNull(p.pricing.targetMarginPct) ?? '', chosenPrice: numOrNull(p.pricing.chosenPrice) ?? '',
+    ...(p.pricing.autoDraft === true ? { autoDraft: true } : {}),
     expenses: keep(p.pricing.expenses, (e) => { if (!isObj(e) || typeof e.id !== 'string') return null; const r = validateExpense(e); return r.ok ? { id: e.id, ...r.value } : null; }),
   };
 
@@ -55,12 +56,14 @@ export function sanitizeProject(p) {
     displayName: str(p.portfolio.displayName, 80), headline: str(p.portfolio.headline, 120), summary: str(p.portfolio.summary, 800), contact: str(p.portfolio.contact, 200),
     skillIds: strArr(p.portfolio.skillIds), includeOffer: p.portfolio.includeOffer !== false,
     sample: isObj(p.portfolio.sample) ? { title: str(p.portfolio.sample.title, 120), brief: str(p.portfolio.sample.brief, 800), approach: str(p.portfolio.sample.approach, 800) } : {},
+    ...(p.portfolio.autoDraft === true ? { autoDraft: true } : {}),
     packages: keep(p.portfolio.packages, (k) => { if (!isObj(k) || typeof k.id !== 'string') return null; const r = validatePackage(k); return r.ok ? { id: k.id, ...r.value } : null; }).slice(0, 5),
     realWork: keep(p.portfolio.realWork, (w) => { if (!isObj(w) || typeof w.id !== 'string') return null; const r = validateRealWork(w); return r.ok ? { id: w.id, ...r.value } : null; }), updatedAt: str(p.portfolio.updatedAt, 40),
   };
 
   out.outreach = !isObj(p.outreach) ? null : {
     vars: isObj(p.outreach.vars) ? Object.fromEntries(['nama', 'pengirim', 'perkhidmatan', 'pelanggan', 'masalah'].map((k) => [k, str(p.outreach.vars[k], 300)])) : {},
+    area: str(p.outreach.area, 60),
     checks: isObj(p.outreach.checks) ? Object.fromEntries(Object.entries(p.outreach.checks).filter(([, v]) => v === true).slice(0, 20)) : {},
     templates: keep(p.outreach.templates, (t) => (isObj(t) && TEMPLATE_KINDS.includes(t.kind) && typeof t.body === 'string' && t.body.trim() ? { kind: t.kind, body: t.body.slice(0, 2000), edited: Boolean(t.edited) } : null)),
   };

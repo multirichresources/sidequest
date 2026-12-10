@@ -208,4 +208,13 @@ export default {
   'data.staleBackup': 'Backup terakhir anda {n} hari lalu. Disyorkan export backup baharu supaya perubahan terkini selamat.',
   'scanner.summary.bySkillNote': 'Skill anda berada dalam {n} kategori sahaja, jadi carta menunjukkan tahap setiap skill (bukan setiap kategori).',
   'scanner.summary.skillLevels': 'Tahap setiap skill', 'scanner.summary.radarSkillLabel': 'Carta radar tahap setiap skill, berdasarkan penilaian sendiri, skala 1 hingga 5',
+  'scan.working': 'Mengimbas…', 'scan.skip': 'Langkau', 'scan.phrase1': 'Mengimbas skill anda…', 'scan.phrase2': 'Mengira kekuatan setiap kategori…', 'scan.phrase3': 'Menyusun profil skill…',
+  'draft.button': 'Sediakan draf semua langkah', 'draft.done': 'Draf disediakan: {items}. Sila semak setiap satu.', 'draft.nothing': 'Tiada draf baharu: Offer, Pricing dan Portfolio sudah ada data anda.', 'draft.needIdea': 'Pilih satu idea dahulu.',
+  'draft.banner': 'Draf automatik daripada idea yang anda pilih — semak dan ubah ikut keadaan anda sebelum simpan. Ia bukan janji permintaan atau pendapatan.',
+  'draft.bannerPricing': 'Margin 20% diisi sebagai titik mula. Isi jam setiap job dan nilai masa sejam anda sendiri; SIDEQUEST tidak mencadangkan kadar.',
+  'offer.turnaroundQuick': 'Pilihan pantas tempoh siap', 'offer.ta.3d': '3 hari bekerja', 'offer.ta.1w': '1 minggu', 'offer.ta.2w': '2 minggu',
+  'pricing.jobsFromHours': 'Kira daripada masa lapang ({h} jam seminggu)', 'pricing.needHours': 'Isi jam kerja setiap job dahulu.',
+  'finder.searchTitle': 'Cari prospek di Google', 'finder.searchIntro': 'Bina carian daripada jenis tempat dan kawasan, kemudian buka dalam tab baharu. SIDEQUEST tidak membaca atau menyimpan hasil carian — anda pilih sendiri siapa yang relevan.',
+  'finder.searchType': 'Jenis tempat / perniagaan', 'finder.searchTypeHint': 'Paling tepat di Maps: jenis kedai atau premis, cth. kedai runcit, klinik, butik.', 'finder.searchPlaces': 'Cadangan jenis tempat', 'finder.searchArea': 'Kawasan', 'finder.searchAreaHint': 'cth. Shah Alam, Kota Bharu', 'finder.openMaps': 'Buka di Google Maps', 'finder.openWeb': 'Buka di Google', 'finder.searchQuery': 'Carian: "{q}"', 'finder.searchNeedType': 'Isi jenis pelanggan untuk membina carian.',
+  'finder.quickAdd': 'Tambah pantas daripada carian', 'finder.quickAddBtn': 'Tambah ke senarai prospek', 'finder.srcMaps': 'Google Maps', 'finder.srcWeb': 'Carian Google', 'finder.newTab': '(tab baharu)',
 };

@@ -7,6 +7,7 @@ import { t } from '../../i18n/index.js';
 import { uid } from '../../core/id.js';
 import { validatePricingInput, validateExpense } from '../../core/validation.js';
 import { calculatePricing, EXPENSE_CATEGORIES } from '../../engines/pricing.js';
+import { suggestJobsPerMonth } from '../../engines/quick-draft.js';
 import { noProjectCard, saveModule } from '../shared.js';
 
 export const rmFmt = (n) => {
@@ -24,6 +25,7 @@ export function pricingModule({ store }) {
       if (!project) return (root.append(noProjectCard()), root);
       const p = project.pricing ?? { hoursPerJob: '', hourlyRate: '', jobsPerMonth: '', targetMarginPct: '', chosenPrice: '', expenses: [] };
       root.append(h('p', { class: 'lead' }, t('pricing.intro')), banner(t('pricing.currencyNote'), 'info'));
+      if (project.pricing?.autoDraft) root.append(banner(t('draft.bannerPricing'), 'info'));
 
       const f = {
         hoursPerJob: field({ label: t('pricing.hours'), name: 'hoursPerJob', type: 'number', value: p.hoursPerJob, required: true, attrs: { min: 0, step: 'any', inputmode: 'decimal' } }),
@@ -57,6 +59,12 @@ export function pricingModule({ store }) {
         clearTimeout(timer); timer = setTimeout(() => { live.textContent = t('pricing.liveSummary', { price: rmFmt(r.finalPrice) }); }, 700);
       };
       Object.values(f).forEach((x) => x.control.addEventListener('input', draw));
+      // Suggest jobs a month from the free time already given in the Skill Scanner (the user can change it).
+      const hw = project.skills?.hoursPerWeek;
+      if (hw) f.jobsPerMonth.el.append(h('button', { type: 'button', class: 'btn chip', onClick: () => {
+        const n = suggestJobsPerMonth(hw, f.hoursPerJob.control.value);
+        if (n === '') { f.hoursPerJob.setError(t('pricing.needHours')); f.hoursPerJob.control.focus(); return; }
+        f.hoursPerJob.setError(''); f.jobsPerMonth.control.value = n; draw(); } }, t('pricing.jobsFromHours', { h: hw })));
 
       const inputsForm = h('form', { novalidate: true, onSubmit: (e) => {
         e.preventDefault();

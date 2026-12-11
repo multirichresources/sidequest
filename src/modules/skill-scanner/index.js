@@ -115,7 +115,7 @@ export function skillScannerModule({ store }) {
       // =========================== STEP 2 — rate skills ===========================
       if (step === 2) {
         if (data.skills.length === 0) { root.append(card(null, emptyState(t('scanner.noSkills'), t('scanner.noSkillsText'), h('button', { class: 'btn btn--primary', type: 'button', onClick: () => go(1) }, t('scanner.step.1'))))); return root; }
-        root.append(h('h2', null, t('scanner.rateTitle')), banner(t('scanner.rateIntro'), 'info'), banner(t('scanner.evidenceNotice'), 'info'));
+        root.append(h('h2', null, t('scanner.rateTitle')), banner(t('scanner.rateIntro'), 'info'));
         const rows = data.skills.map((s) => {
           const f = {
             proficiency: segmented({ name: `prof_${s.id}`, label: t('scanner.proficiency'), value: isRated(s) ? s.proficiency : null, options: PROFICIENCY_LEVELS.map((l) => ({ value: l, caption: t('scanner.cap.' + l) })) }),
@@ -123,18 +123,22 @@ export function skillScannerModule({ store }) {
             evidenceStatus: field({ label: t('scanner.evidenceStatus'), name: `ev_${s.id}`, value: s.evidenceStatus, options: EVIDENCE_STATUSES.map((e) => ({ value: e, label: t('scanner.evidence.' + e) })) }),
             evidenceNote: field({ label: t('scanner.evidenceNote'), name: `note_${s.id}`, type: 'textarea', value: s.evidenceNote ?? '', hint: t('scanner.evidenceHint') }),
           };
+          // Years + evidence are optional: folded away unless the skill already has them.
+          const hasExtra = Number(s.experienceYears) > 0 || s.evidenceStatus === 'evidence-provided' || Boolean(s.evidenceNote);
+          const more = h('details', { class: 'more', open: hasExtra }, h('summary', null, t('scanner.moreDetails')), h('p', { class: 'muted' }, t('scanner.evidenceNotice')), h('div', { class: 'field-grid field-grid--2' }, f.experienceYears.el, f.evidenceStatus.el), f.evidenceNote.el);
           const syncNote = () => { f.evidenceNote.el.hidden = f.evidenceStatus.control.value !== 'evidence-provided'; }; f.evidenceStatus.control.addEventListener('change', syncNote); syncNote();
           const el = h('section', { class: 'skill-card', 'aria-label': s.name }, h('h3', null, s.name,
             h('span', { class: 'tag tag--muted' }, s.categoryId === 'custom' ? s.customCategory : t('cat.' + s.categoryId)),
             h('span', { class: isRated(s) ? 'tag tag--ok' : 'tag tag--accent' }, isRated(s) ? t('scanner.rated') : t('scanner.unrated'))),
-            f.proficiency.el, h('div', { class: 'field-grid field-grid--2' }, f.experienceYears.el, f.evidenceStatus.el), f.evidenceNote.el);
-          return { s, f, el };
+            f.proficiency.el, more);
+          return { s, f, el, more };
         });
         const form = h('form', { novalidate: true, onSubmit: (e) => {
           e.preventDefault(); let firstBad = null; const updated = [];
-          for (const { s, f } of rows) {
+          for (const { s, f, more } of rows) {
             const r = validateSkill({ ...s, proficiency: f.proficiency.get(), experienceYears: f.experienceYears.control.value, evidenceStatus: f.evidenceStatus.control.value, evidenceNote: f.evidenceNote.control.value, rated: true });
             f.proficiency.setError(errText(r.errors.proficiency ? 'required' : '')); f.experienceYears.setError(errText(r.errors.experienceYears)); f.evidenceNote.setError(errText(r.errors.evidenceNote));
+            if (r.errors.experienceYears || r.errors.evidenceNote) more.open = true;
             if (!r.ok && !firstBad) firstBad = r.errors.proficiency ? f.proficiency.el.querySelector('input') : r.errors.experienceYears ? f.experienceYears.control : f.evidenceNote.control;
             updated.push({ ...s, ...r.value, id: s.id });
           }

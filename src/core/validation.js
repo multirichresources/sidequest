@@ -237,10 +237,18 @@ export function validatePackage(input = {}) {
   return { ok: Object.keys(errors).length === 0, errors, value: { name, description, price } };
 }
 
+// Phone for a WhatsApp link: digits only, Malaysian local 0xx… → 60xx…; '' when it cannot be a phone number.
+export function normalizePhone(raw) {
+  let d = String(raw ?? '').replace(/[^0-9]/g, '');
+  if (d.startsWith('0')) d = '6' + d;
+  return d.length >= 9 && d.length <= 15 ? d : '';
+}
+
 // ---------- Client Finder: manually recorded prospects (never scraped, never invented) ----------
 export function validateProspect(input = {}) {
   const errors = {};
-  const v = { name: text(input.name), category: text(input.category), source: text(input.source), notes: text(input.notes) };
+  const v = { name: text(input.name), category: text(input.category), source: text(input.source), notes: text(input.notes), phone: '' };
+  if (text(input.phone)) { v.phone = normalizePhone(input.phone); if (!v.phone) errors.phone = 'err.phone'; }
   checkText(errors, 'name', v.name, { required: true, max: 80 });
   checkText(errors, 'category', v.category, { max: 60 });
   checkText(errors, 'source', v.source, { max: 60 });

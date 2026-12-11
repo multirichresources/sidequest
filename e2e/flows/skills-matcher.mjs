@@ -10,7 +10,7 @@ export default async function (t) {
   await p.goto('./');
   ok('welcome screen in Malay', (await p.locator('h1').innerText()).includes('Mula dengan profil') && await p.evaluate(() => document.documentElement.lang) === 'ms');
   await p.fill('input[name=name]', 'Aisyah'); await p.click('button:has-text("Cipta profil")');
-  await p.fill('details.add input[name=name]', 'Ujian hamparan'); await p.click('details.add button[type=submit]');
+  await p.waitForSelector('h1:has-text("Skill Scanner")');
   // matcher before skills
   await p.goto('./#/opportunities'); await p.waitForSelector('h1:has-text("Opportunity Matcher")');
   ok('needs scanner first', await p.locator('text=Lengkapkan Skill Scanner dulu').count() === 1);
@@ -31,6 +31,7 @@ export default async function (t) {
   await p.locator('li:has-text("Excel") button:has-text("Padam")').click(); await p.keyboard.press('Escape'); ok('cancel delete keeps the skill', await p.locator('li:has-text("Excel")').count() === 1);
   // ---- step 2: rate ----
   await p.click('button:has-text("Seterusnya: nilai skill")'); await p.waitForSelector('h2:has-text("Nilai setiap skill")');
+  ok('no skill is pre-rated: no level is selected until the user taps one', await p.locator('.skill-card .seg input:checked').count() === 0);
   ok('all three new skills are marked "Belum dinilai"', await p.locator('.tag:has-text("Belum dinilai")').count() === 3);
   await p.click('button:has-text("Simpan penilaian")');
   ok('saving without choosing a level is rejected and stays on the step', await p.locator('.skill-card .field__error[role=alert]').count() >= 1 && (await p.locator('.wizard li.on button').innerText()).startsWith('2.'));
@@ -38,8 +39,12 @@ export default async function (t) {
   await p.locator('.skill-card:has-text("Penulisan") .seg label').nth(2).click();
   await p.locator('.skill-card:has-text("Tuisyen") .seg label').nth(4).click();
   ok('evidence note field is hidden until "Bukti diberi" is chosen', await p.locator('.skill-card:has-text("Penulisan") textarea').isHidden());
+  ok('each skill card shows only the level; experience & evidence are folded in "Butiran lanjut" (closed)', await p.locator('.skill-card details.more:not([open])').count() === await p.locator('.skill-card').count() && await p.locator('.skill-card input[type=number]:visible').count() === 0);
+  await p.locator('.skill-card:has-text("Penulisan") details.more summary').click();
   await p.selectOption('.skill-card:has-text("Penulisan") select', 'evidence-provided');
   await p.click('button:has-text("Simpan penilaian")'); ok('"Bukti diberi" requires a note', await p.locator('.skill-card:has-text("Penulisan") textarea[aria-invalid=true]').count() === 1);
+  await p.locator('.skill-card:has-text("Penulisan") details.more').evaluate((d) => { d.open = false; });
+  await p.click('button:has-text("Simpan penilaian")'); ok('an error in the optional part re-opens "Butiran lanjut"', await p.locator('.skill-card:has-text("Penulisan") details.more[open]').count() === 1);
   await p.fill('.skill-card:has-text("Penulisan") textarea', 'blog contoh sendiri'); await p.click('button:has-text("Simpan penilaian")'); await p.waitForSelector('input[name=hoursPerWeek]');
   ok('ratings saved; wizard advances to work details', (await p.locator('.wizard li.on button').innerText()).startsWith('3.'));
   // ---- matcher with an incomplete work profile ----

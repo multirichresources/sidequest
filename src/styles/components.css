@@ -54,7 +54,7 @@ textarea[readonly] { width: 100%; font: inherit; padding: var(--space-2); border
 .seg label { position: relative; display: inline-flex; flex: 1 1 4.5rem; }
 .seg input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .seg span { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 3rem; padding: .35rem .5rem; border: 1.5px solid var(--c-border-strong); border-radius: var(--radius); background: var(--c-surface-2); font-weight: 700; text-align: center; }
-.seg small { font-weight: 500; font-size: .7rem; color: var(--c-muted); }
+.seg small { font-weight: 500; font-size: .7rem; color: var(--c-muted); white-space: nowrap; }
 .seg input:checked + span { background: var(--c-primary-soft); border-color: var(--c-violet); color: #fff; }
 .seg input:checked + span small { color: var(--c-primary-soft-text); }
 .seg input:focus-visible + span { outline: 3px solid var(--c-focus); outline-offset: 2px; }
@@ -92,6 +92,9 @@ textarea[readonly] { width: 100%; font: inherit; padding: var(--space-2); border
 @media (max-width: 30rem) { .table th, .table td { display: block; text-align: left; border-bottom: 0; } .table tr { display: block; border-bottom: 1px solid var(--c-border); padding: var(--space-1) 0; } }
 
 /* ---------- accordion ---------- */
+.more { margin-top: var(--space-2); }
+.more > summary { cursor: pointer; color: var(--c-link); font-weight: 600; min-height: 2.75rem; display: flex; align-items: center; }
+.more[open] > summary { margin-bottom: var(--space-2); }
 .acc { border: 1px solid var(--c-border); border-radius: var(--radius-lg); background: var(--c-surface); margin-bottom: var(--space-3); }
 .acc > summary { display: flex; align-items: center; gap: .6rem; min-height: 3.25rem; padding: 0 var(--space-3); cursor: pointer; font-weight: 700; list-style: none; border-radius: var(--radius-lg); }
 .acc > summary::-webkit-details-marker { display: none; }
@@ -184,6 +187,18 @@ textarea[readonly] { width: 100%; font: inherit; padding: var(--space-2); border
   .next { padding: var(--space-4); }
   .radar-wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
 }
+
+/* ---- Tulis mesej ---- */
+.msg__sent { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--c-border); }
+.msg__sent p { margin: var(--space-2) 0 0; font-size: .9rem; }
+
+/* ---- first-client celebration ---- */
+.modal--celebrate { text-align: center; border: 1px solid var(--c-gold); }
+.celebrate__burst { width: 72px; height: 72px; margin: 0 auto var(--space-2); border-radius: 50%; display: grid; place-items: center; background: var(--c-gold); color: var(--c-on-gold); box-shadow: 0 0 0 8px var(--c-gold-soft); animation: scan-pop .6s cubic-bezier(.2, 1.6, .4, 1) both; }
+.celebrate__steps { text-align: left; margin: var(--space-3) 0; padding-left: 1.25rem; }
+.celebrate__steps li { margin-bottom: .4rem; }
+.modal--celebrate .modal__actions { justify-content: center; }
+.badge-first { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .75rem; border-radius: 99px; background: var(--c-gold-soft); color: var(--c-gold-soft-text); font-weight: 700; }
 
 /* ---- scan reveal (Skill Scanner result) ---- */
 .scan { display: grid; justify-items: center; gap: var(--space-2, 8px); text-align: center; padding-block: 32px; min-height: 340px; align-content: center; }

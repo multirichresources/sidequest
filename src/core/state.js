@@ -3,7 +3,7 @@ import { emptySnapshot } from './storage.js';
 import { validateProfile, validateProject } from './validation.js';
 
 import { uid } from './id.js';
-const MODULE_KEYS = ['skills', 'opportunities', 'offer', 'pricing', 'portfolio', 'leads', 'outreach', 'prospects'];
+const MODULE_KEYS = ['skills', 'opportunities', 'offer', 'pricing', 'portfolio', 'leads', 'outreach', 'prospects', 'milestones'];
 const now = () => new Date().toISOString();
 
 export function createStore(storage) {
@@ -82,7 +82,7 @@ export function createStore(storage) {
         id: uid('proj'), profileId, name: v.value.name, notes: v.value.notes,
         createdAt: now(), updatedAt: now(),
         // Module payloads are filled in by later sprints; null = not started.
-        skills: null, opportunities: null, offer: null, pricing: null, portfolio: null, outreach: null, prospects: [], leads: [],
+        skills: null, opportunities: null, offer: null, pricing: null, portfolio: null, outreach: null, prospects: [], leads: [], milestones: null,
       };
       data.projects.push(project);
       data.activeProjectId = project.id;

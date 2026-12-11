@@ -8,9 +8,9 @@ export default async function (t) {
   const require = (m) => (m === 'fs' ? fs : null);
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] }); const p = await ctx.newPage();
   p.on('console', m => m.type() === 'error' && errs.push(m.text())); p.on('pageerror', e => errs.push(String(e)));
-  const U = './#/'; const googleHits = []; p.on('request', (r) => { if (/google\./.test(r.url())) googleHits.push(r.url()); });
+  const U = './#/'; const googleHits = []; const waHits = []; p.on('request', (r) => { if (/google\./.test(r.url())) googleHits.push(r.url()); if (/wa\.me|whatsapp/.test(r.url())) waHits.push(r.url()); });
   await p.goto(U + 'dashboard'); await p.fill('input[name=name]', 'Aisyah'); await p.click('button:has-text("Cipta profil")');
-  await p.fill('details.add input[name=name]', 'Ujian'); await p.click('details.add button[type=submit]');
+  await p.waitForSelector('h1:has-text("Skill Scanner")');
   ok('mobile bottom bar has exactly 4 tabs', await p.locator('.tabs a').count() === 4);
   // ---- Finder
   await p.goto(U + 'finder'); await p.waitForSelector('h1:has-text("Client Finder")');
@@ -42,6 +42,29 @@ export default async function (t) {
   const qa = await p.evaluate(() => JSON.parse(localStorage.getItem('sidequest:v1')).projects[0].prospects.find((x) => x.name === 'Kedai Maju Jaya'));
   ok('quick add saves category = type, source = Google Maps, notes = area', qa.category === 'Kedai runcit' && qa.source === 'Google Maps' && qa.notes === 'Shah Alam');
   ok('no request to Google is ever made by the app', !googleHits.length);
+  // ---- Tulis mesej → Salin / Buka WhatsApp → "Saya dah hantar" (nothing is ever sent by the app)
+  await p.locator('.prospects li:has-text("Kedai Maju Jaya") button:has-text("Tulis mesej")').click(); await p.waitForSelector('textarea[name=msgText]');
+  const msg = await p.inputValue('textarea[name=msgText]');
+  ok('message is filled from known data only: prospect name + profile name', msg.includes('Salam Kedai Maju Jaya') && msg.includes('Saya Aisyah'));
+  ok('unknown parts stay as [placeholders] with a warning (no Offer yet → nothing guessed)', msg.includes('[perkhidmatan]') && await p.locator('.msg .banner:has-text("[perkhidmatan]")').count() === 1 && !/RM\s?\d/.test(msg));
+  const wa = p.locator('.msg a:has-text("Buka WhatsApp")');
+  ok('WhatsApp link: wa.me with the text, new tab, noopener', (await wa.getAttribute('href')) === 'https://wa.me/?text=' + encodeURIComponent(msg) && (await wa.getAttribute('target')) === '_blank' && (await wa.getAttribute('rel')).includes('noopener'));
+  await p.fill('textarea[name=msgText]', 'Salam Kedai Maju Jaya, mesej saya sendiri.');
+  ok('editing the message updates the WhatsApp link and clears the warning', (await wa.getAttribute('href')).endsWith(encodeURIComponent('mesej saya sendiri.')) && await p.locator('.msg .banner').count() === 0);
+  await p.click('.msg button:has-text("Salin mesej")'); await p.waitForTimeout(200); ok('copy message', (await p.evaluate(() => navigator.clipboard.readText())).includes('mesej saya sendiri'));
+  await p.selectOption('select[name=msgKind]', 'followup1'); ok('switching message type refills from that template', (await p.inputValue('textarea[name=msgText]')).includes('susul'));
+  await p.click('.msg button:has-text("Saya dah hantar")'); await p.waitForSelector('.toast:has-text("Contacted")');
+  const sent = await p.evaluate(() => { const pr = JSON.parse(localStorage.getItem('sidequest:v1')).projects[0]; return { lead: pr.leads.find((l) => l.name === 'Kedai Maju Jaya'), moved: pr.prospects.find((x) => x.name === 'Kedai Maju Jaya').moved }; });
+  ok('"Saya dah hantar" moves the prospect to the Tracker as Contacted (user\'s own tap)', sent.lead?.status === 'contacted' && sent.moved === true && JSON.stringify(sent.lead.history.map((x) => x.status)) === '["new","contacted"]');
+  // optional phone → wa.me/<number>
+  await p.click('button:has-text("Tambah prospek") >> nth=-1'); await p.fill('.subform input[name=name]', 'Klinik Sihat'); await p.fill('.subform input[name=phone]', '12'); await p.click('.subform button[type=submit]');
+  ok('a phone that cannot be a number is rejected with a message', await p.locator('.subform input[name=phone][aria-invalid=true]').count() === 1);
+  await p.fill('.subform input[name=phone]', '012-345 6789'); await p.click('.subform button[type=submit]'); await p.waitForSelector('.prospects li:has-text("Klinik Sihat")');
+  await p.locator('.prospects li:has-text("Klinik Sihat") button:has-text("Tulis mesej")').click(); await p.waitForSelector('textarea[name=msgText]');
+  ok('with a phone, WhatsApp opens that number (60…)', (await p.locator('.msg a:has-text("Buka WhatsApp")').getAttribute('href')).startsWith('https://wa.me/60123456789?text='));
+  ok('still no request to WhatsApp or Google from the app', !googleHits.length && !waHits.length);
+  // keep the Tracker section below starting from its usual state
+  await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('sidequest:v1')); d.projects[0].leads = d.projects[0].leads.filter((l) => l.name !== 'Kedai Maju Jaya'); localStorage.setItem('sidequest:v1', JSON.stringify(d)); }); await p.reload(); await p.waitForSelector('h1');
   await p.locator('#chk_1').check(); await p.locator('#chk_3').check(); await p.reload(); await p.waitForSelector('#chk_1');
   ok('outreach checklist ticks persist (and nothing is sent)', await p.locator('#chk_1').isChecked() && await p.locator('#chk_3').isChecked() && !(await p.locator('#chk_2').isChecked()));
   await p.fill('input[name=nama]', ''); 
@@ -65,7 +88,13 @@ export default async function (t) {
   await p.fill('.subform input[name=name]', 'Kedai Ali'); await p.fill('.subform input[name=nextActionDate]', '2020-01-01'); await p.fill('.subform input[name=nextAction]', 'Hantar mesej'); await p.click('.subform button[type=submit]'); await p.waitForSelector('li:has-text("Kedai Ali")');
   ok('overdue flagged', await p.locator('.tag--warn:has-text("Tindakan lewat")').count() === 1);
   await p.click('button:has-text("Tambah lead")'); await p.fill('.subform input[name=name]', 'Puan Siti'); await p.selectOption('.subform select[name=status]', 'interested'); await p.click('.subform button[type=submit]'); await p.waitForSelector('li:has-text("Puan Siti")');
-  await p.locator('li:has-text("Kedai Ali") select').selectOption('won'); await p.waitForTimeout(300);
+  await p.locator('li:has-text("Kedai Ali") select').selectOption('won'); await p.waitForSelector('.modal--celebrate');
+  ok('first lead → Won shows "Klien pertama" once, with honest next steps', (await p.locator('.modal--celebrate h2').innerText()).includes('klien pertama') && await p.locator('.modal--celebrate li').count() === 3);
+  ok('the first-client milestone is saved', Boolean(await p.evaluate(() => JSON.parse(localStorage.getItem('sidequest:v1')).projects[0].milestones?.firstClientAt)));
+  await p.keyboard.press('Escape'); ok('Esc closes the celebration', await p.locator('.modal--celebrate').count() === 0);
+  await p.reload(); await p.waitForSelector('.board'); ok('reopening the Tracker does not repeat it', await p.locator('.modal--celebrate').count() === 0);
+  await p.goto(U + 'dashboard'); await p.waitForSelector('h1'); ok('dashboard shows a quiet "Klien pertama ✓" badge (no dialog)', await p.locator('.badge-first:has-text("Klien pertama")').count() === 1 && await p.locator('.modal--celebrate').count() === 0);
+  await p.goto(U + 'tracker'); await p.waitForSelector('.board');
   // ---- pipeline board (default view) ----
   ok('board shows one column per official status (7), in order', JSON.stringify(await p.locator('.col .col__head span').allInnerTexts()) === JSON.stringify(['New Lead', 'Contacted', 'Replied', 'Interested', 'Negotiation', 'Won', 'Lost']));
   ok('moving a lead to Won puts its card in the Won column and updates counts', await p.locator('.col:has(h2:has-text("Won")) li:has-text("Kedai Ali")').count() === 1 && (await p.locator('.col:has(h2:has-text("Interested")) .col__count').innerText()) === '1');

@@ -32,3 +32,14 @@ export function sortLeads(leads, today = todayStr()) {
     || (a.nextActionDate || '9999').localeCompare(b.nextActionDate || '9999')
     || String(b.updatedAt).localeCompare(String(a.updatedAt)));
 }
+
+// First client: true only when this change moves a lead to Won AND no lead was ever Won before
+// (so data from before this feature never triggers it, and Won → other → Won does not repeat).
+export const everWon = (leads) => (leads ?? []).some((l) => l.status === 'won' || (l.history ?? []).some((x) => x.status === 'won'));
+export const isFirstWin = (before, after) => !everWon(before) && everWon(after);
+// When the first client was won: the stored milestone, else the earliest Won in the history.
+export function firstClientDate(project) {
+  if (project?.milestones?.firstClientAt) return project.milestones.firstClientAt;
+  const dates = (project?.leads ?? []).flatMap((l) => (l.history ?? []).filter((x) => x.status === 'won').map((x) => x.at)).filter(Boolean).sort();
+  return dates[0] ?? (everWon(project?.leads) ? '' : null);
+}

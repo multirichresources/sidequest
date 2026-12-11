@@ -9,7 +9,8 @@ import { STATUS_COLORS } from '../../components/status.js';
 import { t } from '../../i18n/index.js';
 import { uid } from '../../core/id.js';
 import { validateLead } from '../../core/validation.js';
-import { LEAD_STATUSES, applyStatus, isOverdue, sortLeads, summarize, todayStr } from '../../engines/leads.js';
+import { LEAD_STATUSES, applyStatus, isOverdue, sortLeads, summarize, todayStr, isFirstWin } from '../../engines/leads.js';
+import { celebrateDialog } from '../../components/modal.js';
 import { noProjectCard, saveModule } from '../shared.js';
 
 // UI-only state (not saved): which view is open and the list filter.
@@ -22,7 +23,14 @@ export function clientTrackerModule({ store }) {
       const root = h('div', null, h('h1', null, t('tracker.title')));
       if (!project) return (root.append(noProjectCard()), root);
       const leads = project.leads ?? [];
-      const saveLeads = (next, msgKey) => saveModule(store, project, 'leads', next, { rerender, msgKey });
+      const saveLeads = (next, msgKey) => {
+        // Only the user's own status change can make a first client; shown once, remembered in milestones.
+        const first = isFirstWin(leads, next) && !project.milestones?.firstClientAt;
+        if (first) store.setModule(project.id, 'milestones', { ...(project.milestones ?? {}), firstClientAt: new Date().toISOString() });
+        const ok = saveModule(store, project, 'leads', next, { rerender, msgKey: first ? null : msgKey });
+        if (ok && first) celebrateDialog({ title: t('first.title'), message: t('first.msg'), steps: [t('first.step1'), t('first.step2'), t('first.step3')], link: { href: '#/portfolio', label: t('first.toPortfolio') } });
+        return ok;
+      };
       root.append(h('p', { class: 'lead' }, t('tracker.intro')));
       const today = todayStr();
 

@@ -11,10 +11,18 @@ export default async function (t) {
     await p.goto(t.base + 'dashboard'); await p.waitForSelector('h1');
     ok('brand logo is decorative and the brand link has an accessible name', await p.locator('.topbar .brand svg[aria-hidden="true"]').count() === 1 && (await p.locator('.topbar .brand').getAttribute('aria-label')).includes('SIDEQUEST') && (await p.locator('.topbar .brand__quest').innerText()) === 'QUEST');
     ok('bottom bar has 4 tabs (≤5) and no stepper on the dashboard', await p.locator('.tabs a').count() === 4 && await p.locator('.steps').count() === 0);
-    await p.fill('input[name=name]', 'Aisyah'); await p.click('button:has-text("Cipta profil")'); await p.waitForSelector('h1:has-text("Hai, Aisyah")');
-    await p.click('.next button:has-text("Cipta projek")');
-    ok('next-step CTA focuses the add-project field for a first-time user', await p.evaluate(() => document.activeElement.name) === 'name' && await p.locator('details.add[open]').count() === 1);
-    await p.fill('details.add input[name=name]', 'Servis Excel'); await p.click('details.add button[type=submit]'); await p.waitForSelector('text=Projek: Servis Excel');
+    ok('welcome asks for one thing only (a name)', await p.locator('main input:visible, main select:visible, main textarea:visible').count() === 1);
+    await p.fill('input[name=name]', 'Aisyah'); await p.click('button:has-text("Cipta profil")'); await p.waitForSelector('h1:has-text("Skill Scanner")');
+    ok('one form → first project created automatically and the user lands on the Skill Scanner', p.url().endsWith('#/skills') && await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('sidequest:v1')); return d.projects.length === 1 && d.projects[0].name === 'Sidequest pertama saya' && d.activeProjectId === d.projects[0].id; }));
+    await p.goto(t.base + 'dashboard'); await p.waitForSelector('h1:has-text("Hai, Aisyah")');
+    ok('dashboard shows the auto project; it can still be renamed', await p.locator('text=Projek: Sidequest pertama saya').count() === 1);
+    await p.click('summary:has-text("Profil & projek")'); await p.locator('.list__item:has-text("Sidequest pertama saya") button:has-text("Edit")').click(); await p.locator(':focus').fill('Servis Excel'); await p.click('button:has-text("Simpan perubahan")'); await p.waitForSelector('text=Projek: Servis Excel');
+    ok('renaming the auto project works', true);
+    // an older profile with no project: one button starts, nothing is created silently on load
+    { const c2 = await t.browser.newContext(); await c2.addInitScript(() => { if (!localStorage.getItem('sidequest:v1')) localStorage.setItem('sidequest:v1', JSON.stringify({ schemaVersion: 1, activeProfileId: 'f1', activeProjectId: null, profiles: [{ id: 'f1', name: 'Lama', createdAt: 'x', updatedAt: 'x' }], projects: [] })); });
+      const q = await c2.newPage(); await q.goto(t.base + 'dashboard'); await q.waitForSelector('h1:has-text("Hai, Lama")');
+      ok('old profile without a project: nothing auto-created on load; "Mula sekarang" shown', await q.evaluate(() => JSON.parse(localStorage.getItem('sidequest:v1')).projects.length) === 0 && await q.locator('.next button:has-text("Mula sekarang")').count() === 1);
+      await q.click('.next button:has-text("Mula sekarang")'); await q.waitForSelector('text=Projek: Sidequest pertama saya'); ok('"Mula sekarang" creates the project in one tap', true); await c2.close(); }
     ok('progress ring shows 0 of 7 steps and exposes a progressbar', (await p.locator('[role=progressbar]').getAttribute('aria-valuenow')) === '0' && await p.locator('[role=progressbar]').getAttribute('aria-valuemax') === '7');
     await p.click('.next a:has-text("Sambung: Skills")'); await p.waitForSelector('h1:has-text("Skill Scanner")');
     ok('next-step CTA opens the first incomplete step', p.url().endsWith('#/skills'));

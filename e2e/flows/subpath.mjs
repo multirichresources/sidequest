@@ -6,7 +6,7 @@ export default async function (t) {
   ok('served under a /sidequest/ sub-path', t.url.endsWith('/sidequest/'));
   await p.goto(t.url); await p.waitForSelector('h1');
   ok('app boots and loads all assets from the sub-path (no 4xx)', (await p.locator('h1').innerText()).length > 0 && bad.length === 0);
-  await p.fill('input[name=name]', 'Aisyah'); await p.click('button:has-text("Cipta profil")'); await p.waitForSelector('text=Hai, Aisyah');
+  await p.fill('input[name=name]', 'Aisyah'); await p.click('button:has-text("Cipta profil")'); await p.waitForSelector('h1:has-text("Skill Scanner")');
   await p.click('.tabs a[href="#/skills"]'); await p.waitForSelector('h1:has-text("Skill Scanner")');
   ok('hash routing works under the sub-path', p.url().endsWith('/sidequest/#/skills'));
   await p.goto(t.url + '#/pricing'); await p.reload(); await p.waitForSelector('h1');

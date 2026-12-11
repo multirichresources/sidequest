@@ -12,6 +12,7 @@ import { stepFact, pipelineCounts } from '../../engines/dashboard.js';
 import { skillSummary } from '../../engines/skill-profile.js';
 import { radarChart, progressRing } from '../../components/charts.js';
 import { STATUS_COLORS } from '../../components/status.js';
+import { firstClientDate } from '../../engines/leads.js';
 import { isEmptyOffer } from '../../engines/quick-draft.js';
 import { applyQuickDrafts } from '../shared.js';
 import { suggestionTitle } from '../opportunity-matcher/index.js';
@@ -47,11 +48,13 @@ export function dashboardModule({ store, modules }) {
       if (!store.isPersistent()) notices.push(banner(t('storage.volatile'), 'error'));
       if (store.getRepaired() > 0) notices.push(banner(t('storage.repaired', { n: store.getRepaired() }), 'info'));
 
+      // A new profile gets its first project at once, so nobody has to learn "profile vs project" before starting.
+      const newProfile = (name) => { const r = store.createProfile({ name }); if (r.ok && r.profile) store.createProject(r.profile.id, { name: t('dash.firstProjectName') }); return r; };
       const profile = store.activeProfile();
       if (!profile) {
         root.append(...notices,
           h('section', { class: 'next' }, h('div', { class: 'row' }, logoMark(44), h('p', { class: 'eyebrow' }, t('dash.welcome'))), h('h1', null, t('dash.createProfileTitle')), h('p', { class: 'lead' }, t('dash.createProfileText'))),
-          card(null, profileForm({ submitLabel: t('dash.createProfile'), onDone: (value, showErr) => finish(store.createProfile({ name: value }), 'dash.profileCreated', (e) => showErr(e.name)) })));
+          card(null, profileForm({ submitLabel: t('dash.createProfile'), onDone: (value, showErr) => { const r = newProfile(value); finish(r, 'dash.profileCreated', (e) => showErr(e.name)); if (r.ok) location.hash = '#/skills'; } })));
         return root;
       }
 
@@ -70,7 +73,7 @@ export function dashboardModule({ store, modules }) {
         h('button', { class: 'btn', type: 'button', onClick: () => openForm(profileForm({ initial: profile, submitLabel: t('dash.saveName'), onDone: (v, showErr) =>
           finish(store.updateProfile(profile.id, { name: v }), 'dash.profileRenamed', (e) => showErr(e.name)) })) }, t('common.rename')),
         h('button', { class: 'btn', type: 'button', onClick: () => openForm(profileForm({ submitLabel: t('dash.addProfile'), onDone: (v, showErr) =>
-          finish(store.createProfile({ name: v }), 'dash.profileCreated', (e) => showErr(e.name)) })) }, t('dash.newProfile')),
+          finish(newProfile(v), 'dash.profileCreated', (e) => showErr(e.name)) })) }, t('dash.newProfile')),
         h('button', { class: 'btn btn--danger', type: 'button', onClick: async () => {
           if (await confirmDialog({ title: t('dash.deleteProfileTitle'), message: t('dash.deleteProfileMsg', { name: profile.name, n: projects.length }), confirmLabel: t('dash.deleteProfileBtn'), danger: true }))
             finish(store.deleteProfile(profile.id), 'dash.profileDeleted'); } }, t('common.delete')));
@@ -94,7 +97,9 @@ export function dashboardModule({ store, modules }) {
         { open: !active, iconName: 'home' });
 
       // ---- header ----
-      root.append(...notices, h('p', { class: 'eyebrow' }, active ? t('dash.project', { project: active.name }) : t('dash.noProjects')), h('h1', null, t('dash.hello', { name: profile.name })));
+      const firstWin = active ? firstClientDate(active) : null;
+      const firstBadge = firstWin == null ? null : h('p', null, h('span', { class: 'badge-first' }, icon('check', 16), firstWin ? t('first.badgeOn', { date: new Date(firstWin).toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' }) }) : t('first.badge')));
+      root.append(...notices, h('p', { class: 'eyebrow' }, active ? t('dash.project', { project: active.name }) : t('dash.noProjects')), h('h1', null, t('dash.hello', { name: profile.name })), firstBadge ?? '');
 
       const ideaTitle = (() => { const pick = active?.opportunities?.suggestions?.find((x) => x.selected); return pick ? suggestionTitle(pick) : undefined; })();
       // ---- left column: next step + journey (facts come only from saved data) ----
@@ -111,9 +116,10 @@ export function dashboardModule({ store, modules }) {
             : [h('h2', null, t('dash.progress', { done, total: JOURNEY.length })), h('p', null, t('dash.allDone'))]))));
       } else {
         left.append(h('section', { class: 'next' }, h('h2', null, t('dash.noProjects')), h('p', null, t('dash.noProjectsText')),
-          h('button', { class: 'btn btn--accent', type: 'button', onClick: () => {
+          h('div', { class: 'row' }, h('button', { class: 'btn btn--accent', type: 'button', onClick: () => finish(store.createProject(profile.id, { name: t('dash.firstProjectName') }), 'dash.projectCreated') }, icon('chevronRight', 18), t('dash.startNow')),
+          h('button', { class: 'btn', type: 'button', onClick: () => {
             manage.open = true; const add = manage.querySelector('details.add'); if (add) add.open = true;
-            manage.scrollIntoView({ block: 'start' }); manage.querySelector('details.add input[name=name]')?.focus(); } }, icon('plus', 18), t('dash.createProject'))));
+            manage.scrollIntoView({ block: 'start' }); manage.querySelector('details.add input[name=name]')?.focus(); } }, icon('plus', 18), t('dash.createNamed')))));
       }
       left.append(h('h2', null, t('dash.journey')), h('ol', { class: 'timeline' }, JOURNEY.map((key, i) => {
         const isDone = stepDone(key); const isNext = key === nextKey && active; const fact = stepFact(key, active, { ideaTitle });

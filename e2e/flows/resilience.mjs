@@ -11,7 +11,7 @@ export default async function (t) {
     await p.goto(t.base + 'dashboard'); await p.waitForSelector('h1');
     ok('blocked storage: app still renders', await p.locator('h1').count() === 1);
     ok('blocked storage: user is warned data is not persistent', await p.locator('.banner--error:has-text("tak tersedia")').count() === 1);
-    await p.fill('input[name=name]', 'Aisyah'); await p.click('button:has-text("Cipta profil")'); await p.waitForSelector('text=Hai, Aisyah');
+    await p.fill('input[name=name]', 'Aisyah'); await p.click('button:has-text("Cipta profil")'); await p.waitForSelector('h1:has-text("Skill Scanner")');
     ok('blocked storage: app is usable in-session', true);
     await p.goto(t.base + 'data'); await p.waitForSelector('h1'); ok('blocked storage: Data page also warns', await p.locator('.banner--error:has-text("tak tersedia")').count() === 1);
     ok('blocked storage: no uncaught errors', errs.length === 0); await ctx.close(); }

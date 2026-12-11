@@ -1,6 +1,6 @@
 // Defensive repair of project payloads loaded from storage or an imported file. Anything that is not
 // the expected shape is coerced or dropped (and counted) so a hand-edited or old file cannot crash the UI.
-import { validateSkill, validateExpense, validateRealWork, validatePackage, validateProspect, isRealDate } from './validation.js';
+import { validateSkill, validateExpense, validateRealWork, validatePackage, validateProspect, normalizePhone, isRealDate } from './validation.js';
 import { LEAD_STATUSES } from '../engines/leads.js';
 import { TEMPLATE_KINDS } from '../data/outreach.js';
 import { WORK_MODES } from '../data/skill-categories.js';
@@ -68,7 +68,9 @@ export function sanitizeProject(p) {
     templates: keep(p.outreach.templates, (t) => (isObj(t) && TEMPLATE_KINDS.includes(t.kind) && typeof t.body === 'string' && t.body.trim() ? { kind: t.kind, body: t.body.slice(0, 2000), edited: Boolean(t.edited) } : null)),
   };
 
-  out.prospects = keep(p.prospects, (x) => { if (!isObj(x) || typeof x.id !== 'string') return null; const r = validateProspect(x); return r.ok ? { id: x.id, ...r.value, createdAt: str(x.createdAt, 40), moved: x.moved === true } : null; });
+  out.milestones = isObj(p.milestones) && str(p.milestones.firstClientAt, 40) ? { firstClientAt: str(p.milestones.firstClientAt, 40) } : null;
+
+  out.prospects = keep(p.prospects, (x) => { if (!isObj(x) || typeof x.id !== 'string') return null; const r = validateProspect({ ...x, phone: normalizePhone(x.phone) ? x.phone : '' }); return r.ok ? { id: x.id, ...r.value, createdAt: str(x.createdAt, 40), moved: x.moved === true } : null; }); // a bad phone is dropped, not the prospect
 
   out.leads = keep(p.leads, (l) => (isObj(l) && typeof l.id === 'string' && typeof l.name === 'string' && l.name.trim() ? {
     id: l.id, name: str(l.name, 80), contact: str(l.contact, 120), channel: str(l.channel, 60), status: LEAD_STATUSES.includes(l.status) ? l.status : 'new', notes: str(l.notes, 1000),

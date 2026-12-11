@@ -50,3 +50,10 @@ project.portfolio.autoDraft = true   // package price copied only from the user'
 project.outreach.area = 'Shah Alam'  // max 60 chars; used only to build Google / Maps search links
 ```
 Catalogue entries (`src/data/service-catalogue.js`) carry a neutral `problem` sentence (no price, demand or income words — unit-tested). Drafts fill **only empty** modules and never overwrite user data. The app builds search URLs (`searchLinks(type, area)`) but never fetches, reads or stores search results; a quick-added prospect is a normal manual record (category = type, source = Google Maps / Carian Google, notes = area). All outreach writers (area, checklist, templates) merge into the latest stored copy so they never overwrite each other.
+
+## Batch 1 additions (additive; schemaVersion still 1)
+```
+project.prospects[].phone = '60123456789'   // optional; digits only, local 0xx… → 60xx…; a bad value is dropped by the sanitizer (the prospect is kept)
+project.milestones = { firstClientAt }      // set once when the user's own status change makes the first Won lead; null otherwise
+```
+A new profile gets its first project ("Sidequest pertama saya") at once; nothing is created silently on load for older profiles (they get a "Mula sekarang" button). "Saya dah hantar" turns a prospect into a lead with history new → contacted and `contact` = `+phone`. `isFirstWin` counts only when no lead was ever Won before, so older data and Won → other → Won never re-trigger the celebration; the dashboard badge date is the milestone, else the earliest Won in the history.

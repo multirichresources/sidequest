@@ -3,7 +3,7 @@ import { card, emptyState, banner, accordion } from '../../components/cards.js';
 import { icon } from '../../components/icons.js';
 import { uid } from '../../core/id.js';
 import { validateProspect } from '../../core/validation.js';
-import { filterProspects, prospectToLead, distinct, searchLinks } from '../../engines/prospects.js';
+import { filterProspects, prospectToLead, distinct, searchLinks, prospectMessage, whatsappLink } from '../../engines/prospects.js';
 import { field } from '../../components/forms.js';
 import { errText } from '../../components/errors.js';
 import { confirmDialog } from '../../components/modal.js';
@@ -100,9 +100,10 @@ export function clientFinderModule({ store }) {
           listHost.replaceChildren(prospects.length === 0 ? emptyState(t('finder.noProspects'), t('finder.noProspectsText'))
             : shown.length === 0 ? h('p', { class: 'muted' }, t('finder.noMatch'))
             : h('ul', { class: 'list prospects' }, shown.map((x) => h('li', { class: `list__item${x.moved ? ' is-moved' : ''}` },
-                h('div', null, h('strong', null, x.name), x.category ? h('span', { class: 'tag tag--muted' }, x.category) : null, x.source ? h('span', { class: 'tag tag--muted' }, x.source) : null,
+                h('div', null, h('strong', null, x.name), x.category ? h('span', { class: 'tag tag--muted' }, x.category) : null, x.source ? h('span', { class: 'tag tag--muted' }, x.source) : null, x.phone ? h('span', { class: 'tag tag--muted' }, `+${x.phone}`) : null,
                   x.moved ? h('span', { class: 'tag tag--ok' }, icon('check', 12), t('finder.moved')) : null, x.notes ? h('p', { class: 'muted' }, x.notes) : null),
                 h('div', { class: 'row' },
+                  h('button', { class: 'btn btn--primary', type: 'button', onClick: () => openMessage(x) }, icon('finder', 16), t('finder.writeMsg')),
                   x.moved ? null : h('button', { class: 'btn', type: 'button', onClick: () => moveToTracker(x) }, t('finder.moveToTracker'), icon('chevronRight', 16)),
                   h('button', { class: 'btn', type: 'button', onClick: () => openForm(x) }, t('common.edit')),
                   h('button', { class: 'btn btn--danger', type: 'button', onClick: async () => { if (await confirmDialog({ title: t('finder.deleteProspectTitle'), message: t('tracker.deleteMsg', { name: x.name }), confirmLabel: t('common.delete'), danger: true })) setProspects(prospects.filter((y) => y.id !== x.id), 'finder.prospectDeleted'); } }, t('common.delete')))))));
@@ -111,19 +112,43 @@ export function clientFinderModule({ store }) {
         const countEl = h('p', { class: 'muted', role: 'status' });
         [q, catSel, srcSel].forEach((x) => x.control.addEventListener('input', draw)); movedCb.addEventListener('change', draw);
 
-        const moveToTracker = (x) => {
+        const moveToTracker = (x, status = 'new') => {
           const now = new Date().toISOString();
-          store.setModule(project.id, 'leads', [...(project.leads ?? []), prospectToLead(x, uid('lead'), now)]);
+          store.setModule(project.id, 'leads', [...(project.leads ?? []), prospectToLead(x, uid('lead'), now, status)]);
           const r = store.setModule(project.id, 'prospects', prospects.map((y) => (y.id === x.id ? { ...y, moved: true } : y)));
-          if (!r.ok) notify(t('common.saveFailed'), 'error'); else notify(t('finder.prospectMoved', { name: x.name }), 'success');
+          if (!r.ok) notify(t('common.saveFailed'), 'error'); else notify(t(status === 'contacted' ? 'finder.sentMoved' : 'finder.prospectMoved', { name: x.name }), 'success');
           rerender();
         };
+        // "Tulis mesej": a message filled from data the user already has; the user copies it or opens WhatsApp and presses Send.
+        const openMessage = (x) => {
+          const out = latestOutreach();
+          const tplOf = (kind) => (out.templates ?? []).find((y) => y.kind === kind)?.body || DEFAULT_TEMPLATES[kind];
+          const kindSel = field({ label: t('finder.msgKind'), name: 'msgKind', value: 'initial', options: TEMPLATE_KINDS.map((k) => ({ value: k, label: t('finder.tpl.' + k) })) });
+          const box = field({ label: t('finder.msgText', { name: x.name }), name: 'msgText', type: 'textarea' }); box.control.rows = 9;
+          const warn = h('div'); const wa = h('a', { class: 'btn btn--primary', target: '_blank', rel: 'noopener noreferrer' }, t('finder.openWa'), h('span', { class: 'sr-only' }, ` ${t('finder.newTab')}`));
+          const refresh = () => {
+            const blanks = [...new Set([...box.control.value.matchAll(/\[(\w+)\]/g)].map((m) => m[1]))];
+            warn.replaceChildren(blanks.length ? banner(t('finder.msgBlanks', { items: blanks.map((k) => `[${k}]`).join(', ') }), 'info') : '');
+            wa.href = whatsappLink(box.control.value, x.phone);
+          };
+          const fill = () => { box.control.value = prospectMessage({ template: tplOf(kindSel.control.value), prospect: x, profileName: profile?.name, offer: project.offer ?? {}, vars: out.vars ?? {} }).text; refresh(); };
+          kindSel.control.addEventListener('change', fill); box.control.addEventListener('input', refresh);
+          fill();
+          formHost.replaceChildren(h('section', { class: 'subform msg', 'aria-label': t('finder.writeMsg') },
+            h('h3', null, t('finder.writeMsgTo', { name: x.name })), h('p', { class: 'muted' }, t(x.phone ? 'finder.msgNoteNumber' : 'finder.msgNote')),
+            kindSel.el, box.el, warn,
+            h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onClick: () => copy(box.control.value, 'finder.copied', 'finder.copyFail', box.control) }, t('finder.copyMsg')), wa),
+            x.moved ? h('p', { class: 'muted' }, t('finder.msgAlreadyTracker')) : h('div', { class: 'msg__sent' }, h('button', { class: 'btn btn--accent', type: 'button', 'aria-describedby': `sent_${x.id}`, onClick: () => moveToTracker(x, 'contacted') }, icon('check', 16), t('finder.iSent')), h('p', { class: 'muted', id: `sent_${x.id}` }, t('finder.iSentHint'))),
+            h('div', { class: 'row' }, h('button', { class: 'btn btn--ghost', type: 'button', onClick: () => formHost.replaceChildren() }, t('common.close')))));
+          formHost.scrollIntoView({ block: 'start' }); kindSel.control.focus({ preventScroll: true });
+        };
         const openForm = (existing) => {
-          const v = existing ?? { name: '', category: '', source: '', notes: '' };
+          const v = existing ?? { name: '', category: '', source: '', notes: '', phone: '' };
           const listId = `cats_${uid('d')}`;
           const f = { name: field({ label: t('finder.pName'), name: 'name', value: v.name, required: true }),
             category: field({ label: t('finder.pCategory'), name: 'category', value: v.category, hint: t('finder.pCategoryHint'), attrs: { list: listId } }),
             source: field({ label: t('finder.pSource'), name: 'source', value: v.source, options: [{ value: '', label: '—' }, ...sources.map((c) => ({ value: c, label: c })), ...(v.source && !sources.includes(v.source) ? [{ value: v.source, label: v.source }] : [])] }),
+            phone: field({ label: t('finder.pPhone'), name: 'phone', type: 'tel', value: v.phone ?? '', hint: t('finder.pPhoneHint'), attrs: { inputmode: 'tel', autocomplete: 'off' } }),
             notes: field({ label: t('finder.pNotes'), name: 'notes', type: 'textarea', value: v.notes }) };
           const dl = h('datalist', { id: listId }, [...new Set([...prospectTypes(project), ...categories()])].map((x) => h('option', { value: x })));
           formHost.replaceChildren(h('form', { class: 'subform', novalidate: true, 'aria-label': t('finder.addProspect'), onSubmit: (e) => {
@@ -131,7 +156,7 @@ export function clientFinderModule({ store }) {
             const r = validateProspect(Object.fromEntries(Object.entries(f).map(([k, x]) => [k, x.control.value])));
             Object.entries(f).forEach(([k, x]) => x.setError(errText(r.errors[k]))); if (!r.ok) return f[Object.keys(r.errors)[0]].control.focus();
             setProspects(existing ? prospects.map((y) => (y.id === existing.id ? { ...y, ...r.value } : y)) : [...prospects, { id: uid('prospect'), ...r.value, createdAt: new Date().toISOString(), moved: false }], 'finder.prospectSaved'); } },
-            h('h3', null, existing ? t('common.edit') : t('finder.addProspect')), h('div', { class: 'field-grid field-grid--2' }, f.name.el, f.category.el, f.source.el), f.notes.el, dl,
+            h('h3', null, existing ? t('common.edit') : t('finder.addProspect')), h('div', { class: 'field-grid field-grid--2' }, f.name.el, f.category.el, f.source.el, f.phone.el), f.notes.el, dl,
             h('div', { class: 'row' }, h('button', { class: 'btn btn--primary', type: 'submit' }, t('common.save')), h('button', { class: 'btn', type: 'button', onClick: () => formHost.replaceChildren() }, t('common.cancel')))));
           formHost.querySelector('input')?.focus();
         };

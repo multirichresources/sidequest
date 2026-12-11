@@ -10,8 +10,25 @@ export function filterProspects(list, { q = '', category = '', source = '', show
 }
 
 // Moving a prospect to the Tracker creates a New Lead with the same facts and marks the prospect as moved (it is kept, never deleted).
-export function prospectToLead(prospect, id, nowIso) {
-  return { id, name: prospect.name, contact: '', channel: prospect.source || '', status: 'new', notes: prospect.notes || '', nextAction: '', nextActionDate: '', createdAt: nowIso, updatedAt: nowIso, closedAt: null, history: [{ status: 'new', at: nowIso }] };
+// status 'contacted' is used only when the user says "I've sent it" — the app never sends anything itself.
+export function prospectToLead(prospect, id, nowIso, status = 'new') {
+  const history = [{ status: 'new', at: nowIso }, ...(status === 'new' ? [] : [{ status, at: nowIso }])];
+  return { id, name: prospect.name, contact: prospect.phone ? `+${prospect.phone}` : '', channel: prospect.source || '', status, notes: prospect.notes || '', nextAction: '', nextActionDate: '', createdAt: nowIso, updatedAt: nowIso, closedAt: null, history };
+}
+
+// A message for one prospect, filled ONLY from data the user already gave (prospect name, profile name, the Offer).
+// Anything unknown stays as [placeholder] and is listed in `missing`, so the user fills it in before sending.
+export function prospectMessage({ template, prospect, profileName = '', offer = {}, vars = {} }) {
+  const values = { ...vars, nama: prospect?.name ?? '', pengirim: profileName || vars.pengirim || '', perkhidmatan: offer?.serviceName || vars.perkhidmatan || '', pelanggan: offer?.customer || vars.pelanggan || '', masalah: offer?.problem || vars.masalah || '' };
+  const missing = [...new Set([...String(template).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((k) => !String(values[k] ?? '').trim()))];
+  const textOut = String(template).replace(/\{(\w+)\}/g, (_, k) => String(values[k] ?? '').trim() || `[${k}]`);
+  return { text: textOut, missing };
+}
+
+// wa.me opens WhatsApp with the text ready; the USER picks the chat (or it opens that number) and presses Send.
+export function whatsappLink(message, phone = '') {
+  const q = `text=${encodeURIComponent(String(message ?? ''))}`;
+  return phone ? `https://wa.me/${phone}?${q}` : `https://wa.me/?${q}`;
 }
 
 export const distinct = (list, key) => [...new Set((list ?? []).map((p) => p[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b));

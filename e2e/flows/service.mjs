@@ -9,7 +9,7 @@ export default async function (t) {
   p.on('console', m => m.type() === 'error' && errs.push(m.text())); p.on('pageerror', e => errs.push(String(e)));
   const U = './#/';
   await p.goto(U + 'dashboard'); await p.fill('input[name=name]', 'Aisyah'); await p.click('button:has-text("Cipta profil")');
-  await p.fill('details.add input[name=name]', 'Ujian'); await p.click('details.add button[type=submit]');
+  await p.waitForSelector('h1:has-text("Skill Scanner")');
   // seed skills directly (the Skill Scanner wizard has its own flow), then choose an idea through the UI
   await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('sidequest:v1')); s.projects[0].skills = { skills: [{ id: 's1', name: 'Excel', categoryId: 'administrative', customCategory: '', proficiency: 4, experienceYears: 2, evidenceStatus: 'self-reported', evidenceNote: '', rated: true }], equipment: ['komputer'], hoursPerWeek: 8, workMode: 'online', startingCapital: 0 }; localStorage.setItem('sidequest:v1', JSON.stringify(s)); });
   await p.reload();

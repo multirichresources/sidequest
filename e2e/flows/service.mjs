@@ -42,6 +42,12 @@ export default async function (t) {
   await p.goto(U + 'pricing'); await p.waitForSelector('h1:has-text("Pricing Calculator")');
   ok('empty state explains what to fill in', (await p.locator('.result-panel').innerText()).includes('Isi jam kerja'));
   await p.click('button:has-text("Simpan nombor")'); ok('pricing validation', await p.locator('main .field__error').count() >= 4);
+  // ---- E. hourly value from the user's own salary (not saved, not a market rate)
+  await p.click('summary:has-text("Kira daripada gaji anda")');
+  ok('salary helper is disabled until both numbers are given', await p.locator('button:has-text("nilai masa sejam")').isDisabled());
+  await p.fill('input[name=salary]', '3520'); await p.fill('input[name=salaryHours]', '176');
+  ok('shows the formula: RM 3,520 ÷ 176 jam = RM 20 sejam', /3,?520.*÷ 176 jam = RM ?20(\.00)? sejam/.test(await p.locator('details.salary [aria-live]').innerText()));
+  await p.click('button:has-text("sebagai nilai masa sejam")'); ok('"use" fills the hourly value (editable)', (await p.inputValue('input[name=hourlyRate]')) === '20');
   await p.fill('input[name=hoursPerJob]', '2'); await p.fill('input[name=hourlyRate]', '30'); await p.fill('input[name=jobsPerMonth]', '10'); await p.fill('input[name=targetMarginPct]', '20');
   await p.waitForSelector('.price-hero');
   ok('result appears live while typing, before saving', (await p.locator('.result-panel').innerText()).includes('RM75.00') && (await p.evaluate(() => localStorage.getItem('sidequest:v1')).then((x) => !JSON.parse(x).projects[0].pricing)));

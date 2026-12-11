@@ -188,6 +188,14 @@ textarea[readonly] { width: 100%; font: inherit; padding: var(--space-2); border
   .radar-wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
 }
 
+/* ---- calendar export ---- */
+.cal-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
+.cal-row p { margin: 0; flex: 1 1 18rem; font-size: .9rem; }
+
+/* ---- idea check ---- */
+.vq { padding-left: 1.25rem; } .vq li { margin-bottom: .35rem; }
+.vprog p { margin: 0 0 .4rem; } .vprog .meter { display: block; margin-bottom: var(--space-3); }
+
 /* ---- Tulis mesej ---- */
 .msg__sent { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--c-border); }
 .msg__sent p { margin: var(--space-2) 0 0; font-size: .9rem; }

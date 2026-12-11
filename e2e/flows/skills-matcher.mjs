@@ -97,6 +97,16 @@ export default async function (t) {
   ok('choosing an idea reveals the gold "draft" button (the only gold button) plus a plain continue link', await draftBtn.count() === 1 && await p.locator('main .btn--accent').count() === 1 && await cta.count() === 1);
   const chosenTitle = await p.locator('.match-card.is-chosen h2').innerText(); await cta.click(); await p.waitForSelector('h1:has-text("Offer Builder")');
   ok('the CTA opens the Offer Builder with the service name pre-filled', (await p.inputValue('input[name=serviceName]')) === chosenTitle);
+  // ---- F. optional idea check with 5 people (counts only, never a demand verdict)
+  await p.goto('./#/opportunities'); await p.waitForSelector('.match-card.is-chosen');
+  const vc = p.locator('.card:has(h2:has-text("Uji idea ini"))');
+  ok('idea check appears for the chosen idea, says it is not market proof and not required', await vc.count() === 1 && (await vc.innerText()).includes('bukan bukti permintaan pasaran') && (await vc.innerText()).includes('tak wajib'));
+  ok('5 neutral questions + copy', await vc.locator('ol.vq li').count() === 5 && await vc.locator('button:has-text("Salin soalan")').count() === 1);
+  await vc.locator('button:has-text("Tambah catatan perbualan")').click(); await vc.locator('form button[type=submit]').click();
+  ok('"who" is required', await vc.locator('input[name=who][aria-invalid=true]').count() === 1);
+  await vc.locator('input[name=who]').fill('Pemilik kedai runcit'); await vc.locator('select[name=reaction]').selectOption('maybe'); await vc.locator('textarea[name=note]').fill('Rekod dalam buku, susah semak hujung bulan');
+  await vc.locator('form button[type=submit]').click(); await p.waitForSelector('.card:has(h2:has-text("Uji idea ini")) li:has-text("Pemilik kedai runcit")');
+  ok('talk saved: progress 1 of 5 with reaction counts', (await p.locator('.card:has(h2:has-text("Uji idea ini")) .vprog [role=status]').innerText()).includes('1 daripada 5') && await p.evaluate(() => JSON.parse(localStorage.getItem('sidequest:v1')).projects[0].validation.talks.length) === 1);
   // ---- Draf pantas: fills only empty steps, marks them as drafts, invents no numbers
   await p.goto('./#/opportunities'); await p.waitForSelector('.match-card.is-chosen');
   await draftBtn.click(); await p.waitForSelector('h1:has-text("Offer Builder")');

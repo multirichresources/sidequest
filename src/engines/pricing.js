@@ -61,3 +61,11 @@ export function calculatePricing(input) {
     ],
   };
 }
+
+// Hourly value of the user's OWN time from their salary: monthly salary ÷ hours worked a month.
+// Both numbers come from the user; this is not a market rate. Returns null when either is missing/invalid.
+export function hourlyFromSalary(monthlySalary, monthlyHours) {
+  const sal = Number(monthlySalary); const hrs = Number(monthlyHours);
+  if (monthlySalary === '' || monthlyHours === '' || !Number.isFinite(sal) || !Number.isFinite(hrs) || sal <= 0 || hrs <= 0 || hrs > 744) return null;
+  return Math.round((sal / hrs) * 100) / 100;
+}

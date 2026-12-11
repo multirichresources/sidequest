@@ -57,3 +57,9 @@ project.prospects[].phone = '60123456789'   // optional; digits only, local 0xx�
 project.milestones = { firstClientAt }      // set once when the user's own status change makes the first Won lead; null otherwise
 ```
 A new profile gets its first project ("Sidequest pertama saya") at once; nothing is created silently on load for older profiles (they get a "Mula sekarang" button). "Saya dah hantar" turns a prospect into a lead with history new → contacted and `contact` = `+phone`. `isFirstWin` counts only when no lead was ever Won before, so older data and Won → other → Won never re-trigger the celebration; the dashboard badge date is the milestone, else the earliest Won in the history.
+
+## Batch 2 additions (additive; schemaVersion still 1)
+```
+project.validation = { talks: [{ id, ideaId, who, reaction: 'yes'|'maybe'|'no'|'', note, at }] }   // max 20; counts only, no verdict
+```
+The salary helper (Pricing) is **not stored**: salary ÷ monthly hours → the user may copy the result into `pricing.hourlyRate`. Calendar reminders are generated on demand as an `.ics` download (RFC 5545, all-day event, alarm at 9 a.m.); nothing is stored and no contact details are written into the file.

@@ -87,6 +87,15 @@ export default async function (t) {
   await p.click('button:has-text("Tambah lead")'); await p.click('.subform button[type=submit]'); ok('lead name required', await p.locator('.subform input[name=name][aria-invalid=true]').count() === 1);
   await p.fill('.subform input[name=name]', 'Kedai Ali'); await p.fill('.subform input[name=nextActionDate]', '2020-01-01'); await p.fill('.subform input[name=nextAction]', 'Hantar mesej'); await p.click('.subform button[type=submit]'); await p.waitForSelector('li:has-text("Kedai Ali")');
   ok('overdue flagged', await p.locator('.tag--warn:has-text("Tindakan lewat")').count() === 1);
+  // ---- G. calendar reminders (.ics): per lead and for all upcoming; no contact details inside
+  await p.click('button:has-text("Tambah lead")'); await p.fill('.subform input[name=name]', 'Klinik Ceria'); await p.fill('.subform input[name=contact]', '012-999 8888'); await p.fill('.subform input[name=nextActionDate]', '2099-01-15'); await p.fill('.subform input[name=nextAction]', 'Hantar susulan'); await p.click('.subform button[type=submit]'); await p.waitForSelector('li:has-text("Klinik Ceria")');
+  const [dl1] = await Promise.all([p.waitForEvent('download'), p.click('button:has-text("susulan ke kalendar")')]);
+  const ics = fs.readFileSync(await dl1.path(), 'utf8');
+  ok('"all upcoming" .ics holds only future open follow-ups (not the overdue 2020 one)', dl1.suggestedFilename() === 'sidequest-susulan.ics' && ics.includes('DTSTART;VALUE=DATE:20990115') && !ics.includes('20200101') && ics.includes('Klinik Ceria'));
+  ok('.ics has no phone/contact details', !ics.includes('999') && !ics.includes('8888'));
+  const [dl2] = await Promise.all([p.waitForEvent('download'), p.locator('li:has-text("Klinik Ceria") button:has-text("Tambah ke kalendar")').first().click()]);
+  ok('per-lead calendar file', dl2.suggestedFilename() === 'sidequest-susulan-2099-01-15.ics');
+  await p.locator('li:has-text("Klinik Ceria") button:has-text("Padam")').first().click(); await p.click('.modal .btn--danger'); await p.waitForTimeout(300);
   await p.click('button:has-text("Tambah lead")'); await p.fill('.subform input[name=name]', 'Puan Siti'); await p.selectOption('.subform select[name=status]', 'interested'); await p.click('.subform button[type=submit]'); await p.waitForSelector('li:has-text("Puan Siti")');
   await p.locator('li:has-text("Kedai Ali") select').selectOption('won'); await p.waitForSelector('.modal--celebrate');
   ok('first lead → Won shows "Klien pertama" once, with honest next steps', (await p.locator('.modal--celebrate h2').innerText()).includes('klien pertama') && await p.locator('.modal--celebrate li').count() === 3);

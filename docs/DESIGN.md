@@ -46,3 +46,7 @@ Malay, short and natural; module/menu names are the spec's English names; status
 - **Skill Scanner step 2**: one control per skill (level 1–5, never pre-selected); experience and evidence live in a closed "Butiran lanjut (pilihan)" that opens itself when it holds data or an error.
 - **Tulis mesej** (Client Finder, per prospect): template picker + editable text filled from known data; blanks stay as `[…]` with an info banner; *Salin mesej* and *Buka WhatsApp* (wa.me, new tab); a separated gold *Saya dah hantar* with an explanation. The app never sends.
 - **Klien pertama**: a one-off dialog (gold check, 3 honest next steps, *Buka Portfolio*) on the first Won; afterwards only a quiet gold badge on the dashboard.
+## Batch 2 (in review)
+- **Pricing → "Tak pasti nilai masa sejam? Kira daripada gaji anda"**: a closed helper under the hourly field; formula shown (RM X ÷ Y jam = RM Z sejam); "Guna RM Z…" copies into the field; salary not saved; states it is not a market rate.
+- **Ideas → "Uji idea ini dengan 5 orang (pilihan)"** under the chosen idea: note that it is a small test and not market proof, 5 questions about the person's past/present (copyable), a talk log (who, reaction, what they said) and an `n daripada 5` meter. Never blocks the Offer.
+- **Tracker → calendar**: "Tambah n susulan ke kalendar" (all upcoming) and "Tambah ke kalendar" per lead; downloads `.ics`; explains it opens in the phone's calendar and that SIDEQUEST sends no notifications.

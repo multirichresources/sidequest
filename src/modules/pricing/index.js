@@ -6,7 +6,7 @@ import { stackedBar } from '../../components/charts.js';
 import { t } from '../../i18n/index.js';
 import { uid } from '../../core/id.js';
 import { validatePricingInput, validateExpense } from '../../core/validation.js';
-import { calculatePricing, EXPENSE_CATEGORIES } from '../../engines/pricing.js';
+import { calculatePricing, EXPENSE_CATEGORIES, hourlyFromSalary } from '../../engines/pricing.js';
 import { suggestJobsPerMonth } from '../../engines/quick-draft.js';
 import { noProjectCard, saveModule } from '../shared.js';
 
@@ -65,6 +65,24 @@ export function pricingModule({ store }) {
         const n = suggestJobsPerMonth(hw, f.hoursPerJob.control.value);
         if (n === '') { f.hoursPerJob.setError(t('pricing.needHours')); f.hoursPerJob.control.focus(); return; }
         f.hoursPerJob.setError(''); f.jobsPerMonth.control.value = n; draw(); } }, t('pricing.jobsFromHours', { h: hw })));
+
+      // Value of an hour from the user's own salary (salary is NOT saved; the user decides whether to use the result).
+      {
+        const sal = field({ label: t('pricing.salary'), name: 'salary', type: 'number', attrs: { min: 0, step: 'any', inputmode: 'decimal', autocomplete: 'off' } });
+        const hrs = field({ label: t('pricing.salaryHours'), name: 'salaryHours', type: 'number', hint: t('pricing.salaryHoursHint'), attrs: { min: 1, max: 744, step: 'any', inputmode: 'decimal' } });
+        const outEl = h('p', { class: 'muted', 'aria-live': 'polite' }, t('pricing.salaryEmpty'));
+        const use = h('button', { type: 'button', class: 'btn', disabled: true }, t('pricing.salaryUse'));
+        const calc = () => {
+          const v = hourlyFromSalary(sal.control.value, hrs.control.value);
+          use.disabled = v == null; use.dataset.value = v ?? '';
+          outEl.replaceChildren(v == null ? t('pricing.salaryEmpty') : h('span', null, t('pricing.salaryFormula', { s: rmFmt(Number(sal.control.value)), h: Number(hrs.control.value) }), ' = ', h('strong', null, `${rmFmt(v)} ${t('pricing.perHour')}`)));
+          if (v != null) use.textContent = t('pricing.salaryUseN', { v: rmFmt(v) });
+        };
+        [sal, hrs].forEach((x) => x.control.addEventListener('input', calc));
+        use.addEventListener('click', () => { f.hourlyRate.control.value = use.dataset.value; f.hourlyRate.setError(''); draw(); f.hourlyRate.control.focus(); });
+        f.hourlyRate.el.append(h('details', { class: 'more salary' }, h('summary', null, t('pricing.salaryTitle')),
+          h('p', { class: 'muted' }, t('pricing.salaryNote')), h('div', { class: 'field-grid field-grid--2' }, sal.el, hrs.el), outEl, use));
+      }
 
       const inputsForm = h('form', { novalidate: true, onSubmit: (e) => {
         e.preventDefault();

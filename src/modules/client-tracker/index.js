@@ -9,7 +9,8 @@ import { STATUS_COLORS } from '../../components/status.js';
 import { t } from '../../i18n/index.js';
 import { uid } from '../../core/id.js';
 import { validateLead } from '../../core/validation.js';
-import { LEAD_STATUSES, applyStatus, isOverdue, sortLeads, summarize, todayStr, isFirstWin } from '../../engines/leads.js';
+import { LEAD_STATUSES, applyStatus, isOverdue, sortLeads, summarize, todayStr, isFirstWin, isClosed } from '../../engines/leads.js';
+import { buildIcs, leadReminders, downloadIcs } from '../../engines/calendar.js';
 import { celebrateDialog } from '../../components/modal.js';
 import { noProjectCard, saveModule } from '../shared.js';
 
@@ -42,6 +43,10 @@ export function clientTrackerModule({ store }) {
         leads.length ? h('div', { class: 'row', role: 'group', 'aria-label': t('tracker.viewLabel') },
           ...['board', 'list'].map((v) => h('button', { type: 'button', class: 'btn chip', 'aria-pressed': view === v ? 'true' : 'false', onClick: () => { view = v; rerender(); } }, t(v === 'board' ? 'tracker.viewBoard' : 'tracker.viewList'))) ) : null);
       root.append(toolbar);
+      // All upcoming follow-ups as one calendar file (the user opens it in their own calendar app).
+      const upcoming = leadReminders(leads, { isClosed, from: today });
+      if (upcoming.length) root.append(h('div', { class: 'cal-row' }, h('button', { class: 'btn', type: 'button', onClick: () => { downloadIcs(buildIcs(upcoming), 'sidequest-susulan.ics'); notify(t('tracker.calDone'), 'success'); } }, icon('calendar', 16), t('tracker.calAll', { n: upcoming.length })),
+        h('p', { class: 'muted' }, t('tracker.calNote'))));
 
       // ---- add / edit form ----
       const leadForm = (existing) => {
@@ -75,7 +80,9 @@ export function clientTrackerModule({ store }) {
       const actions = (l) => {
         const sel = h('select', { 'aria-label': t('tracker.changeStatus', { name: l.name }), onChange: (e) => saveLeads(leads.map((x) => (x.id === l.id ? applyStatus(x, e.target.value) : x)), 'tracker.statusChanged') },
           LEAD_STATUSES.map((s) => h('option', { value: s, selected: s === l.status }, t('status.' + s))));
+        const rem = leadReminders([l], { isClosed });
         return h('div', { class: 'row' }, sel,
+          rem.length ? h('button', { class: 'btn', type: 'button', 'aria-label': t('tracker.calOneLabel', { name: l.name, date: l.nextActionDate }), onClick: () => { downloadIcs(buildIcs(rem), `sidequest-susulan-${l.nextActionDate}.ics`); notify(t('tracker.calDone'), 'success'); } }, icon('calendar', 16), t('tracker.calOne')) : null,
           h('button', { class: 'btn', type: 'button', onClick: () => openForm(l) }, t('common.edit')),
           h('button', { class: 'btn btn--danger', type: 'button', onClick: async () => {
             if (await confirmDialog({ title: t('tracker.deleteTitle'), message: t('tracker.deleteMsg', { name: l.name }), confirmLabel: t('common.delete'), danger: true })) saveLeads(leads.filter((x) => x.id !== l.id), 'tracker.deleted'); } }, t('common.delete')));

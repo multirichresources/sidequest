@@ -1,5 +1,7 @@
 // Defensive repair of project payloads loaded from storage or an imported file. Anything that is not
 // the expected shape is coerced or dropped (and counted) so a hand-edited or old file cannot crash the UI.
+import { validateTalk } from '../engines/validation.js';
+import { MAX_TALKS } from '../data/validation.js';
 import { validateSkill, validateExpense, validateRealWork, validatePackage, validateProspect, normalizePhone, isRealDate } from './validation.js';
 import { LEAD_STATUSES } from '../engines/leads.js';
 import { TEMPLATE_KINDS } from '../data/outreach.js';
@@ -69,6 +71,8 @@ export function sanitizeProject(p) {
   };
 
   out.milestones = isObj(p.milestones) && str(p.milestones.firstClientAt, 40) ? { firstClientAt: str(p.milestones.firstClientAt, 40) } : null;
+
+  out.validation = !isObj(p.validation) ? null : { talks: keep(p.validation.talks, (x) => { if (!isObj(x) || typeof x.id !== 'string' || typeof x.ideaId !== 'string') return null; const r = validateTalk(x); return r.ok ? { id: x.id, ideaId: x.ideaId, ...r.value, at: str(x.at, 40) } : null; }).slice(0, MAX_TALKS) };
 
   out.prospects = keep(p.prospects, (x) => { if (!isObj(x) || typeof x.id !== 'string') return null; const r = validateProspect({ ...x, phone: normalizePhone(x.phone) ? x.phone : '' }); return r.ok ? { id: x.id, ...r.value, createdAt: str(x.createdAt, 40), moved: x.moved === true } : null; }); // a bad phone is dropped, not the prospect
 

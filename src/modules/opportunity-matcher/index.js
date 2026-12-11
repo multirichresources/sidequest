@@ -10,6 +10,7 @@ import { uid } from '../../core/id.js';
 import { matchServices, missingProfileData } from '../../engines/matching.js';
 import { SERVICE_CATALOGUE } from '../../data/service-catalogue.js';
 import { applyQuickDrafts } from '../shared.js';
+import { validationCard } from './validation-card.js';
 
 const svc = (id) => SERVICE_CATALOGUE.find((x) => x.id === id);
 
@@ -67,6 +68,9 @@ export function opportunityMatcherModule({ store }) {
 
       if (opps.suggestions.length > 1) root.append(h('p', { class: 'muted' }, t('match.compareIntro')));
       root.append(h('div', { class: 'cards-grid' }, opps.suggestions.map((s) => suggestionCard(s))));
+      // Optional small check of the chosen idea (never required to continue).
+      const picked = opps.suggestions.find((s) => s.selected);
+      if (picked) root.append(validationCard({ store, project, idea: picked, ideaTitle: suggestionTitle(picked), rerender }));
       function suggestionCard(s) {
         const def = s.serviceId ? svc(s.serviceId) : null;
         const editHolder = h('div');

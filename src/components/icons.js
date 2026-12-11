@@ -16,6 +16,7 @@ const ICONS = {
   alert: [['path', 'M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z']],
   info: [['circle', 12, 12, 10], ['path', 'M12 16v-4M12 8h.01']],
   plus: [['path', 'M12 5v14M5 12h14']],
+  calendar: [['rect', 3, 4, 18, 18, 2], ['path', 'M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4']],
 };
 
 export function icon(name, size = 20) {

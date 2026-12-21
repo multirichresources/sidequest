@@ -16,7 +16,7 @@ describe('quick drafts', () => {
     const r = buildDrafts(project(), { profileName: 'Aisyah', ideaTitle: 'Spreadsheet & laporan' });
     const svc = SERVICE_CATALOGUE.find((s) => s.id === 'spreadsheet-reports');
     expect(r.drafted).toEqual(['offer', 'pricing', 'portfolio']);
-    expect(r.offer).toMatchObject({ serviceName: 'Spreadsheet & laporan', customer: svc.customers.join(' dan '), problem: svc.problem, deliverables: svc.tasks, turnaround: '', autoDraft: true });
+    expect(r.offer).toMatchObject({ serviceName: 'Spreadsheet & laporan', customer: svc.customers[0], problem: svc.problem, deliverables: svc.tasks, turnaround: '', autoDraft: true });
   });
   it('pricing draft only sets a 20% margin — no hours, no rate, no price invented', () => {
     expect(buildDrafts(project()).pricing).toEqual({ hoursPerJob: '', hourlyRate: '', jobsPerMonth: '', targetMarginPct: 20, chosenPrice: '', expenses: [], autoDraft: true });

@@ -18,7 +18,7 @@ export function buildDrafts(project, { profileName = '', ideaTitle } = {}) {
   if (!chosen) return { ok: false, reason: 'noIdea', drafted: [], skipped: [] };
   const svc = chosen.serviceId ? svcOf(chosen.serviceId) : null;
   const serviceName = ideaTitle || chosen.title;
-  const customer = svc ? svc.customers.join(' dan ') : '';
+  const customer = svc ? (svc.customers[0] ?? '') : ''; // one audience reads naturally ("… untuk pemilik kedai"); the user can widen it
   const problem = svc?.problem || chosen.description || '';
   const tasks = svc?.tasks ?? [];
   const out = { ok: true, drafted: [], skipped: [] };

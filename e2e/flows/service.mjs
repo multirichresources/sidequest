@@ -76,11 +76,13 @@ export default async function (t) {
   ok('preview labels the sample as SAMPLE PROJECT', (await p.locator('.pf__sample .pf__label').innerText()).startsWith('SAMPLE PROJECT'));
   await p.click('button:has-text("Simpan portfolio")'); await p.waitForSelector('.toast--success');
   // packages
+  ok('empty "add package" / "add real work" forms are folded behind a button', await p.locator('input[name=pkgName]').count() === 0 && await p.locator('input[name=realTitle]').count() === 0);
+  await p.click('button:has-text("Tambah pakej")'); ok('the button opens the form and focuses it', await p.evaluate(() => document.activeElement?.name) === 'pkgName');
   await p.click('button:has-text("Tambah pakej")'); ok('package name is required', await p.locator('input[name=pkgName][aria-invalid=true]').count() === 1);
   await p.fill('input[name=pkgName]', 'Pakej Asas'); await p.fill('textarea[name=pkgDesc]', 'Susun data + 1 laporan'); await p.fill('input[name=pkgPrice]', '250'); await p.click('button:has-text("Tambah pakej")'); await p.waitForSelector('li:has-text("Pakej Asas")');
   ok('package appears in the live preview with the user\'s own price', (await p.locator('.pf__pkg').innerText()).includes('RM250.00'));
   // real work requires consent
-  await p.fill('input[name=realTitle]', 'Kerja A'); await p.fill('textarea[name=realDesc]', 'Butiran'); await p.click('button:has-text("Tambah kerja sebenar")');
+  await p.click('button:has-text("Tambah kerja sebenar")'); await p.fill('input[name=realTitle]', 'Kerja A'); await p.fill('textarea[name=realDesc]', 'Butiran'); await p.click('button:has-text("Tambah kerja sebenar")');
   ok('real work needs consent', await p.locator('.subform .field__error').count() >= 1 && await p.locator('li:has-text("Kerja A")').count() === 0);
   await p.check('#real_consent'); await p.click('button:has-text("Tambah kerja sebenar")'); await p.waitForSelector('li:has-text("Kerja A")');
   ok('preview labels real work as self-reported', (await p.locator('.pf__real .pf__label').innerText()).includes('Dilaporkan sendiri'));

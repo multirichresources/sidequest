@@ -42,7 +42,8 @@ export default async function (t) {
     await p.keyboard.press('Tab'); ok('first Tab stop is the skip link', await p.evaluate(() => document.activeElement.className) === 'skip-link');
     await p.keyboard.press('Enter'); ok('skip link moves focus to <main>', await p.evaluate(() => document.activeElement.id) === 'main');
     // nav is operable by keyboard and moves focus to new page content
-    await p.focus('.sidebar a[href="#/pricing"]'); await p.keyboard.press('Enter'); await p.waitForSelector('h1:has-text("Pricing Calculator")');
+    // focus + Enter on the live element (avoids a race with a re-render)
+    await p.locator('.sidebar a[href="#/pricing"]').press('Enter'); await p.waitForSelector('h1:has-text("Pricing Calculator")');
     ok('keyboard navigation changes page and focuses main', await p.evaluate(() => document.activeElement.id) === 'main' && (await p.title()).startsWith('Pricing'));
     ok('current page is exposed with aria-current', await (await p.locator('.sidebar a[aria-current="page"]').innerText()).startsWith('Pricing'));
     // every focusable control shows a visible focus indicator

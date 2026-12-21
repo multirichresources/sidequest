@@ -40,6 +40,13 @@ function previewNode(d) {
     d.contact ? sec(t('portfolio.secContact'), h('p', null, d.contact)) : null);
 }
 
+// Empty "add" forms stay folded behind one button until the user wants them (keeps the page short on a phone).
+function reveal(label, form) {
+  const host = h('div');
+  host.append(h('button', { class: 'btn', type: 'button', onClick: () => { host.replaceChildren(form); form.querySelector('input, textarea')?.focus(); } }, icon('plus', 16), label));
+  return host;
+}
+
 export function portfolioModule({ store }) {
   return {
     render(rerender) {
@@ -107,7 +114,7 @@ export function portfolioModule({ store }) {
         e.preventDefault(); const r = validatePackage({ name: pf.name.control.value, description: pf.description.control.value, price: pf.price.control.value });
         Object.entries(pf).forEach(([k, x]) => x.setError(errText(r.errors[k]))); if (!r.ok) return pf[Object.keys(r.errors)[0]].control.focus();
         setPortfolio({ packages: [...pkgs, { id: uid('pkg'), ...r.value }] }, 'portfolio.pkgSaved'); } }, pf.name.el, pf.description.el, pf.price.el, h('button', { class: 'btn', type: 'submit' }, icon('plus', 16), t('portfolio.addPackage')));
-      const packagesCard = card(t('portfolio.sectionPackages'), h('p', { class: 'muted' }, t('portfolio.packagesHint')), pkgList, pkgForm);
+      const packagesCard = card(t('portfolio.sectionPackages'), h('p', { class: 'muted' }, t('portfolio.packagesHint')), pkgList, pkgs.length >= MAX_PACKAGES ? pkgForm : reveal(t('portfolio.addPackage'), pkgForm));
 
       // ---- real client work (self-reported, consent required) ----
       const rf = { title: field({ label: t('portfolio.realTitle'), name: 'realTitle', required: true }), description: field({ label: t('portfolio.realDesc'), name: 'realDesc', type: 'textarea', required: true }) };
@@ -123,7 +130,7 @@ export function portfolioModule({ store }) {
         if (!r.ok) return (r.errors.title ? rf.title.control : r.errors.description ? rf.description.control : consent).focus();
         setPortfolio({ realWork: [...(p.realWork ?? []), { id: uid('real'), ...r.value }] }, 'portfolio.realSaved'); } },
         rf.title.el, rf.description.el, h('div', { class: 'check' }, consent, h('label', { for: 'real_consent' }, t('portfolio.realConsent'))), consentMsg, h('button', { class: 'btn', type: 'submit' }, t('portfolio.addReal')));
-      const realCard = card(t('portfolio.real'), banner(t('portfolio.realNotice'), 'info'), realList, realForm);
+      const realCard = card(t('portfolio.real'), banner(t('portfolio.realNotice'), 'info'), realList, reveal(t('portfolio.addReal'), realForm));
 
       root.append(h('div', { class: 'workspace' },
         h('div', { class: 'workspace__main' }, main, packagesCard, realCard),

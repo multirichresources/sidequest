@@ -230,6 +230,8 @@ export default {
   'tracker.calOne': 'Tambah ke kalendar', 'tracker.calOneLabel': 'Tambah ke kalendar: susulan {name} ({date})', 'tracker.calAll': 'Tambah {n} susulan ke kalendar',
   'tracker.calNote': 'Muat turun fail .ics dan buka dalam kalendar telefon anda (Google Calendar, iPhone, Outlook). Peringatan pukul 9 pagi pada tarikh itu. SIDEQUEST tidak menghantar notifikasi sendiri.',
   'tracker.calDone': 'Fail kalendar dimuat turun. Buka fail itu untuk tambah ke kalendar anda.',
+  'finder.templatesWhere': 'Ubah ayat templat di sini. Untuk menulis mesej kepada seseorang, tekan "Tulis mesej" pada prospek (di atas) atau pada lead dalam Tracker.',
+  'tracker.iSent': 'Saya dah hantar', 'tracker.iSentHint': 'Tekan selepas anda sendiri hantar mesej. Status lead ini ditukar kepada Contacted.',
   'first.title': 'Tahniah — klien pertama anda!', 'first.msg': 'Anda tandakan satu lead sebagai Won. Ini langkah paling susah, dan anda dah buat.',
   'first.step1': 'Siapkan kerja seperti yang dijanjikan dalam Offer anda.', 'first.step2': 'Selepas siap, minta maklum balas. Guna sebagai testimoni hanya dengan izin klien.', 'first.step3': 'Tambah kerja ini dalam Portfolio sebagai kerja sebenar (dengan izin).',
   'first.toPortfolio': 'Buka Portfolio', 'first.badge': 'Klien pertama ✓', 'first.badgeOn': 'Klien pertama ✓ {date}',

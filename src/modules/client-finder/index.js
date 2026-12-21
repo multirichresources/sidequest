@@ -3,7 +3,8 @@ import { card, emptyState, banner, accordion } from '../../components/cards.js';
 import { icon } from '../../components/icons.js';
 import { uid } from '../../core/id.js';
 import { validateProspect } from '../../core/validation.js';
-import { filterProspects, prospectToLead, distinct, searchLinks, prospectMessage, whatsappLink } from '../../engines/prospects.js';
+import { filterProspects, prospectToLead, distinct, searchLinks } from '../../engines/prospects.js';
+import { messagePanel } from '../../components/message-panel.js';
 import { field } from '../../components/forms.js';
 import { errText } from '../../components/errors.js';
 import { confirmDialog } from '../../components/modal.js';
@@ -121,26 +122,10 @@ export function clientFinderModule({ store }) {
         };
         // "Tulis mesej": a message filled from data the user already has; the user copies it or opens WhatsApp and presses Send.
         const openMessage = (x) => {
-          const out = latestOutreach();
-          const tplOf = (kind) => (out.templates ?? []).find((y) => y.kind === kind)?.body || DEFAULT_TEMPLATES[kind];
-          const kindSel = field({ label: t('finder.msgKind'), name: 'msgKind', value: 'initial', options: TEMPLATE_KINDS.map((k) => ({ value: k, label: t('finder.tpl.' + k) })) });
-          const box = field({ label: t('finder.msgText', { name: x.name }), name: 'msgText', type: 'textarea' }); box.control.rows = 9;
-          const warn = h('div'); const wa = h('a', { class: 'btn btn--primary', target: '_blank', rel: 'noopener noreferrer' }, t('finder.openWa'), h('span', { class: 'sr-only' }, ` ${t('finder.newTab')}`));
-          const refresh = () => {
-            const blanks = [...new Set([...box.control.value.matchAll(/\[(\w+)\]/g)].map((m) => m[1]))];
-            warn.replaceChildren(blanks.length ? banner(t('finder.msgBlanks', { items: blanks.map((k) => `[${k}]`).join(', ') }), 'info') : '');
-            wa.href = whatsappLink(box.control.value, x.phone);
-          };
-          const fill = () => { box.control.value = prospectMessage({ template: tplOf(kindSel.control.value), prospect: x, profileName: profile?.name, offer: project.offer ?? {}, vars: out.vars ?? {} }).text; refresh(); };
-          kindSel.control.addEventListener('change', fill); box.control.addEventListener('input', refresh);
-          fill();
-          formHost.replaceChildren(h('section', { class: 'subform msg', 'aria-label': t('finder.writeMsg') },
-            h('h3', null, t('finder.writeMsgTo', { name: x.name })), h('p', { class: 'muted' }, t(x.phone ? 'finder.msgNoteNumber' : 'finder.msgNote')),
-            kindSel.el, box.el, warn,
-            h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onClick: () => copy(box.control.value, 'finder.copied', 'finder.copyFail', box.control) }, t('finder.copyMsg')), wa),
-            x.moved ? h('p', { class: 'muted' }, t('finder.msgAlreadyTracker')) : h('div', { class: 'msg__sent' }, h('button', { class: 'btn btn--accent', type: 'button', 'aria-describedby': `sent_${x.id}`, onClick: () => moveToTracker(x, 'contacted') }, icon('check', 16), t('finder.iSent')), h('p', { class: 'muted', id: `sent_${x.id}` }, t('finder.iSentHint'))),
-            h('div', { class: 'row' }, h('button', { class: 'btn btn--ghost', type: 'button', onClick: () => formHost.replaceChildren() }, t('common.close')))));
-          formHost.scrollIntoView({ block: 'start' }); kindSel.control.focus({ preventScroll: true });
+          const m = messagePanel({ person: x, phone: x.phone, outreach: latestOutreach(), profileName: profile?.name, offer: project.offer ?? {}, onClose: () => formHost.replaceChildren(),
+            sent: x.moved ? null : { label: t('finder.iSent'), hint: t('finder.iSentHint'), onClick: () => moveToTracker(x, 'contacted') },
+            footer: x.moved ? h('p', { class: 'muted' }, t('finder.msgAlreadyTracker')) : null });
+          formHost.replaceChildren(m.el); formHost.scrollIntoView({ block: 'start' }); m.focus();
         };
         const openForm = (existing) => {
           const v = existing ?? { name: '', category: '', source: '', notes: '', phone: '' };
@@ -210,7 +195,7 @@ export function clientFinderModule({ store }) {
             if (f.control.value.trim() !== DEFAULT_TEMPLATES[tpl.kind].trim() && !(await confirmDialog({ title: t('finder.resetConfirmTitle'), message: t('finder.resetConfirmMsg'), confirmLabel: t('finder.resetTpl') }))) return;
             f.control.value = DEFAULT_TEMPLATES[tpl.kind]; } }, t('finder.resetTpl'))))),
         h('p', { class: 'muted' }, t('finder.followHint')), h('button', { class: 'btn btn--primary', type: 'submit' }, t('finder.save')));
-      root.append(accordion(t('finder.templates'), form, { open: true, iconName: 'offer' }));
+      root.append(accordion(t('finder.templates'), [h('p', { class: 'muted' }, t('finder.templatesWhere')), form], { iconName: 'offer' })); // closed: day-to-day messages come from "Tulis mesej"
 
       // ---- prompt workflow (copy/paste only) ----
       const kindSel = field({ label: t('prompt.kind'), name: 'promptKind', value: 'offer-improve', options: PROMPT_KINDS.map((k) => ({ value: k, label: t('prompt.kind.' + k) })) });

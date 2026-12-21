@@ -67,15 +67,17 @@ export default async function (t) {
   await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('sidequest:v1')); d.projects[0].leads = d.projects[0].leads.filter((l) => l.name !== 'Kedai Maju Jaya'); localStorage.setItem('sidequest:v1', JSON.stringify(d)); }); await p.reload(); await p.waitForSelector('h1');
   await p.locator('#chk_1').check(); await p.locator('#chk_3').check(); await p.reload(); await p.waitForSelector('#chk_1');
   ok('outreach checklist ticks persist (and nothing is sent)', await p.locator('#chk_1').isChecked() && await p.locator('#chk_3').isChecked() && !(await p.locator('#chk_2').isChecked()));
-  await p.fill('input[name=nama]', ''); 
+  ok('templates accordion is closed by default (messages come from "Tulis mesej")', await p.locator('textarea[name=tpl_initial]').isHidden());
+  const openTpl = async () => { if (!(await p.locator('textarea[name=tpl_initial]').isVisible())) await p.click('summary:has-text("Templat mesej")'); };
+  await openTpl(); await p.fill('input[name=nama]', ''); 
   await p.fill('input[name=nama]', 'Encik Ali'); await p.fill('input[name=perkhidmatan]', 'hamparan Excel');
   await p.click('button:has-text("Salin: Mesej pertama")'); await p.waitForTimeout(200);
   const clip = await p.evaluate(() => navigator.clipboard.readText());
   ok('copied message fills known vars and keeps [blank] placeholders', clip.includes('Encik Ali') && clip.includes('hamparan Excel') && clip.includes('[masalah]'));
   await p.fill('textarea[name=tpl_initial]', 'Salam {nama}, versi saya.'); await p.click('button:has-text("Simpan templat")'); await p.waitForTimeout(300);
-  await p.reload(); await p.waitForSelector('textarea[name=tpl_initial]'); ok('edited template persists', (await p.inputValue('textarea[name=tpl_initial]')) === 'Salam {nama}, versi saya.');
-  await p.click('button:has-text("Pulihkan asal") >> nth=0'); await p.waitForSelector('.modal'); await p.click('.modal .btn--primary'); ok('reset template restores default after confirm', (await p.inputValue('textarea[name=tpl_initial]')).includes('Saya {pengirim}'));
-  await p.fill('textarea[name=tpl_followup1]', ''); await p.click('button:has-text("Simpan templat")'); ok('empty template rejected', await p.locator('textarea[name=tpl_followup1][aria-invalid=true]').count() === 1);
+  await p.reload(); await p.waitForSelector('h1'); await openTpl(); ok('edited template persists', (await p.inputValue('textarea[name=tpl_initial]')) === 'Salam {nama}, versi saya.');
+  await p.click('button:has-text("Pulihkan asal") >> nth=0'); await p.waitForSelector('.modal'); await p.click('.modal .btn--primary'); await openTpl(); ok('reset template restores default after confirm', (await p.inputValue('textarea[name=tpl_initial]')).includes('Saya {pengirim}'));
+  await openTpl(); await p.fill('textarea[name=tpl_followup1]', ''); await p.click('button:has-text("Simpan templat")'); ok('empty template rejected', await p.locator('textarea[name=tpl_followup1][aria-invalid=true]').count() === 1);
   await p.reload(); await p.click('summary:has-text("Prompt AI")'); await p.waitForSelector('textarea[name=promptOut]');
   const pr = await p.inputValue('textarea[name=promptOut]'); ok('prompt has rules; no API-key input anywhere', pr.includes('Jangan reka') && (await p.locator('input[type=password], input[name*="key" i]').count()) === 0 && !/sk-[a-z0-9]{8}/i.test(pr));
   await p.selectOption('select[name=promptKind]', 'outreach-draft'); ok('prompt switches kind', (await p.inputValue('textarea[name=promptOut]')).includes('tiga versi mesej'));
@@ -97,6 +99,14 @@ export default async function (t) {
   ok('per-lead calendar file', dl2.suggestedFilename() === 'sidequest-susulan-2099-01-15.ics');
   await p.locator('li:has-text("Klinik Ceria") button:has-text("Padam")').first().click(); await p.click('.modal .btn--danger'); await p.waitForTimeout(300);
   await p.click('button:has-text("Tambah lead")'); await p.fill('.subform input[name=name]', 'Puan Siti'); await p.selectOption('.subform select[name=status]', 'interested'); await p.click('.subform button[type=submit]'); await p.waitForSelector('li:has-text("Puan Siti")');
+  // ---- Tulis mesej from the Tracker: template follows the lead's stage; "Saya dah hantar" only for New leads
+  await p.locator('li:has-text("Puan Siti") button:has-text("Tulis mesej")').first().click(); await p.waitForSelector('.msg textarea[name=msgText]');
+  ok('Tracker: an Interested lead opens with the "Bila prospek balas" template and her name', (await p.inputValue('.msg select[name=msgKind]')) === 'replied' && (await p.inputValue('.msg textarea[name=msgText]')).includes('Puan Siti') && await p.locator('.msg button:has-text("Saya dah hantar")').count() === 0);
+  await p.click('.msg button:has-text("Tutup")');
+  await p.locator('li:has-text("Kedai Ali") button:has-text("Tulis mesej")').first().click(); await p.waitForSelector('.msg textarea[name=msgText]');
+  ok('Tracker: a New lead opens with "Mesej pertama"', (await p.inputValue('.msg select[name=msgKind]')) === 'initial');
+  await p.click('.msg button:has-text("Saya dah hantar")'); await p.waitForTimeout(300);
+  ok('"Saya dah hantar" in the Tracker moves the lead to Contacted', await p.evaluate(() => JSON.parse(localStorage.getItem('sidequest:v1')).projects[0].leads.find((l) => l.name === 'Kedai Ali').status) === 'contacted');
   await p.locator('li:has-text("Kedai Ali") select').selectOption('won'); await p.waitForSelector('.modal--celebrate');
   ok('first lead → Won shows "Klien pertama" once, with honest next steps', (await p.locator('.modal--celebrate h2').innerText()).includes('klien pertama') && await p.locator('.modal--celebrate li').count() === 3);
   ok('the first-client milestone is saved', Boolean(await p.evaluate(() => JSON.parse(localStorage.getItem('sidequest:v1')).projects[0].milestones?.firstClientAt)));

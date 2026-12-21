@@ -50,3 +50,9 @@ Malay, short and natural; module/menu names are the spec's English names; status
 - **Pricing → "Tak pasti nilai masa sejam? Kira daripada gaji anda"**: a closed helper under the hourly field; formula shown (RM X ÷ Y jam = RM Z sejam); "Guna RM Z…" copies into the field; salary not saved; states it is not a market rate.
 - **Ideas → "Uji idea ini dengan 5 orang (pilihan)"** under the chosen idea: note that it is a small test and not market proof, 5 questions about the person's past/present (copyable), a talk log (who, reaction, what they said) and an `n daripada 5` meter. Never blocks the Offer.
 - **Tracker → calendar**: "Tambah n susulan ke kalendar" (all upcoming) and "Tambah ke kalendar" per lead; downloads `.ics`; explains it opens in the phone's calendar and that SIDEQUEST sends no notifications.
+## Polish after Batch 2 (in review)
+- Client Finder: "Templat mesej" accordion closed by default with a note that day-to-day messages come from "Tulis mesej" (page ~6.2 → ~3.5 phone screens).
+- Client Tracker: "Tulis mesej" on every open lead (shared `components/message-panel.js`); the template follows the stage (New → Mesej pertama, Contacted → Susulan pertama, Replied/Interested/Negotiation → Bila prospek balas); "Saya dah hantar" for New leads only (→ Contacted). Won/Lost leads have no message button.
+- Portfolio: empty "Tambah pakej" / "Tambah kerja sebenar" forms are folded behind a button.
+- Quick draft: the Offer customer uses one audience (the first catalogue customer) instead of "A dan B".
+- Idea check question 5 reworded (Konah): "Apakah perkara paling penting yang anda perlukan untuk menyelesaikan masalah ini?"

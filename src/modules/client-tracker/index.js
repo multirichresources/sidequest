@@ -8,10 +8,11 @@ import { icon } from '../../components/icons.js';
 import { STATUS_COLORS } from '../../components/status.js';
 import { t } from '../../i18n/index.js';
 import { uid } from '../../core/id.js';
-import { validateLead } from '../../core/validation.js';
+import { validateLead, normalizePhone } from '../../core/validation.js';
 import { LEAD_STATUSES, applyStatus, isOverdue, sortLeads, summarize, todayStr, isFirstWin, isClosed } from '../../engines/leads.js';
 import { buildIcs, leadReminders, downloadIcs } from '../../engines/calendar.js';
 import { celebrateDialog } from '../../components/modal.js';
+import { messagePanel } from '../../components/message-panel.js';
 import { noProjectCard, saveModule } from '../shared.js';
 
 // UI-only state (not saved): which view is open and the list filter.
@@ -74,6 +75,14 @@ export function clientTrackerModule({ store }) {
           h('div', { class: 'row' }, h('button', { class: 'btn btn--primary', type: 'submit' }, t('common.save')), h('button', { class: 'btn', type: 'button', onClick: () => holder.replaceChildren() }, t('common.cancel'))));
       };
       const openForm = (l) => { holder.replaceChildren(leadForm(l)); holder.querySelector('input')?.focus(); };
+      // Follow-up messages straight from the lead: template picked from the lead's stage; the user sends it themselves.
+      const KIND_BY_STATUS = { new: 'initial', contacted: 'followup1', replied: 'replied', interested: 'replied', negotiation: 'replied' };
+      const openMessage = (l) => {
+        const m = messagePanel({ person: l, phone: normalizePhone(l.contact), outreach: project.outreach ?? {}, profileName: store.activeProfile()?.name, offer: project.offer ?? {},
+          kind: KIND_BY_STATUS[l.status] ?? 'followup1', onClose: () => holder.replaceChildren(),
+          sent: l.status === 'new' ? { label: t('tracker.iSent'), hint: t('tracker.iSentHint'), onClick: () => saveLeads(leads.map((x) => (x.id === l.id ? applyStatus(x, 'contacted') : x)), 'tracker.statusChanged') } : null });
+        holder.replaceChildren(m.el); holder.scrollIntoView({ block: 'start' }); m.focus();
+      };
       root.append(holder);
 
       // ---- shared lead actions: status menu (keyboard/touch friendly), edit, delete ----
@@ -81,7 +90,8 @@ export function clientTrackerModule({ store }) {
         const sel = h('select', { 'aria-label': t('tracker.changeStatus', { name: l.name }), onChange: (e) => saveLeads(leads.map((x) => (x.id === l.id ? applyStatus(x, e.target.value) : x)), 'tracker.statusChanged') },
           LEAD_STATUSES.map((s) => h('option', { value: s, selected: s === l.status }, t('status.' + s))));
         const rem = leadReminders([l], { isClosed });
-        return h('div', { class: 'row' }, sel,
+        const msgBtn = isClosed(l.status) ? null : h('button', { class: 'btn btn--primary', type: 'button', onClick: () => openMessage(l) }, icon('finder', 16), t('finder.writeMsg'));
+        return h('div', { class: 'row' }, sel, msgBtn,
           rem.length ? h('button', { class: 'btn', type: 'button', 'aria-label': t('tracker.calOneLabel', { name: l.name, date: l.nextActionDate }), onClick: () => { downloadIcs(buildIcs(rem), `sidequest-susulan-${l.nextActionDate}.ics`); notify(t('tracker.calDone'), 'success'); } }, icon('calendar', 16), t('tracker.calOne')) : null,
           h('button', { class: 'btn', type: 'button', onClick: () => openForm(l) }, t('common.edit')),
           h('button', { class: 'btn btn--danger', type: 'button', onClick: async () => {

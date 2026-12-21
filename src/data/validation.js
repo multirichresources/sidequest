@@ -5,7 +5,7 @@ export const VALIDATION_QUESTIONS = [
   'Bila kali terakhir ia jadi masalah? Apa yang berlaku?',
   'Apa yang anda dah cuba untuk selesaikannya?',
   'Berapa banyak masa (atau kos) yang ia ambil sekarang?',
-  'Kalau ada orang boleh bantu, apa yang paling penting bagi anda?',
+  'Apakah perkara paling penting yang anda perlukan untuk menyelesaikan masalah ini?',
 ];
 export const VALIDATION_TARGET = 5;
 export const REACTIONS = ['yes', 'maybe', 'no'];
